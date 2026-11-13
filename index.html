@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Cinebox</title>
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/logo.png" />
+    <script>
+      // Telegram Mini App: Telegram opens the site with #tgWebAppData=... Load its helper only inside Telegram.
+      if (/tgWebApp/.test(location.hash) || /tgWebApp/.test(location.search) || window.TelegramWebviewProxy) document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
+    </script>
+    <script>
+      // Telegram's helper has already saved its launch data; clean the address so the app router starts at Home.
+      if (window.Telegram && window.Telegram.WebApp) history.replaceState(null, '', location.pathname + location.search + '#/');
+    </script>
+    <script>
+      // Phone layout switch (same rule as src/lib/device.ts) - set before the first paint so nothing jumps.
+      (function () {
+        var d = document.documentElement, tg = window.Telegram && window.Telegram.WebApp, p = false;
+        try {
+          if (tg && /^(android|android_x|ios)$/.test(String(tg.platform))) p = true;
+          else if (innerWidth <= 820) p = true;
+          else p = (navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches) && Math.min(screen.width, screen.height) <= 900;
+        } catch (e) { p = innerWidth <= 820; }
+        if (p) d.classList.add('phone');
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
