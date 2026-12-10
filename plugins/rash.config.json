@@ -1,0 +1,6 @@
+{
+  "name": "Rash Plugin",
+  "domain": "",
+  "_domain_help": "Put your website domain here, e.g. https://yourdomain.com . Empty = icons come from the public GitHub CDN.",
+  "iconBase": "https://cdn.jsdelivr.net/gh/anikhasanjihad22/aneweb@main/public/plugins/assets"
+}
