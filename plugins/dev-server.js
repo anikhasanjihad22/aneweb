@@ -51,7 +51,12 @@ class DevServer {
       console.log(`Serving manifest from: ${manifestPath}`);
 
       if (fs.existsSync(manifestPath)) {
-        res.sendFile(manifestPath);
+        // Local testing: point every icon at this server's own logo.
+        const icon = `${req.protocol}://${req.get("host")}/assets/logo.png`;
+        const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")).map(
+          (p) => ({ ...p, icon }),
+        );
+        res.json(manifest);
       } else {
         res.status(404).json({ error: "Manifest not found. Run build first." });
       }
