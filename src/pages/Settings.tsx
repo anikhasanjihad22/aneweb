@@ -9,7 +9,7 @@ import {Cell, Group, Page, Pick, Range, Toggle} from '../components/Controls';
 import {PLAYER_CONTROLS} from './Player';
 import {fetchManifest} from '../provider/manager';
 
-const ACCENTS = ['#ff453a', '#ff9f0a', '#ffd60a', '#30d158', '#0a84ff', '#bf5af2', '#ff375f'];
+const ACCENTS = ['#e50914', '#ff453a', '#ff9f0a', '#ffd60a', '#30d158', '#0a84ff', '#bf5af2', '#ff375f'];
 const CHEVRON = <span className="muted" style={{fontSize: 20}}>›</span>;
 
 interface Profile { display_name: string | null; role: string }

@@ -25,7 +25,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
-  accent: '#ff453a',
+  accent: '#e50914',
   reduceMotion: false,
   seekInterval: 10,
   autoPlayNext: true,
@@ -48,6 +48,8 @@ export const DEFAULTS: Settings = {
 };
 
 let state: Settings = {...DEFAULTS, ...load<Partial<Settings>>('settings', {})};
+// People who never changed the accent still have the old default saved: move them to the CineHub red.
+if (state.accent.toLowerCase() === '#ff453a') state = {...state, accent: DEFAULTS.accent};
 const listeners = new Set<() => void>();
 
 export const applySettings = (s: Settings = state) => {

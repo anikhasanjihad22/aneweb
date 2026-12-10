@@ -744,3 +744,16 @@ img, video, canvas, svg { -webkit-user-drag: none; user-drag: none; -webkit-touc
 img { pointer-events: none; }
 input, textarea, .field, .input, .search { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 @media print { body * { display: none !important; } }
+
+/* ---- Mood Reel layout fixes (heading was pushed right, content not aligned with the other rows, card collapsed) ---- */
+.mood-head { justify-content: flex-start; align-items: center; gap: 10px; }
+.mood-head .title-l::before { display: none !important; }
+.mood-chips { padding: 6px 40px 12px; }
+.pick { display: block; box-sizing: border-box; width: auto; max-width: 780px; margin: 0 40px; min-height: 190px; cursor: pointer; }
+.mood-surprise { padding: 12px 40px 0; }
+.pick-body { box-sizing: border-box; min-height: 190px; align-items: center; padding: 16px 16px 30px; }
+@media (max-width: 700px), (hover: none) and (pointer: coarse) and (max-width: 1100px) {
+  .mood-chips { padding: 4px var(--pad) 12px; }
+  .pick { margin: 0 var(--pad); }
+  .mood-surprise { padding: 12px var(--pad) 0; }
+}

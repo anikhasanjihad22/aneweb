@@ -48,7 +48,7 @@ export default function MoodReel({rows, onOpen}: {rows: CatalogRow[]; onOpen: (p
         {MOODS.map(m => <button key={m.id} className={`mood-chip press${m.id === moodId ? ' on' : ''}`} onClick={() => setMoodId(m.id)} aria-label={`${m.label} mood`}>{m.label}</button>)}
       </div>
       {pick && (
-        <button className="pick press" onClick={() => onOpen(pick)} aria-label={`Tonight's pick: ${pick.title}`}>
+        <div className="pick press" role="button" tabIndex={0} onClick={() => onOpen(pick)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(pick); } }} aria-label={`Tonight's pick: ${pick.title}`}>
           <img className="pick-bg" src={imgUrl(pick.image)} alt="" aria-hidden="true" />
           <div className="pick-body" key={pick.link}>
             <img className="pick-poster" src={imgUrl(pick.image)} alt="" decoding="async" />
@@ -62,9 +62,9 @@ export default function MoodReel({rows, onOpen}: {rows: CatalogRow[]; onOpen: (p
           {picks.length > 1 && (
             <div className="pick-dots">{picks.map((p, k) => <span key={p.link} role="button" aria-label={`Show pick ${k + 1}`} className={k === idx ? 'on' : ''} onClick={e => { e.stopPropagation(); setI(k); }} />)}</div>
           )}
-        </button>
+        </div>
       )}
-      <div style={{padding: '12px 16px 0'}}>
+      <div className="mood-surprise">
         <button className="surprise press" onClick={surprise} aria-label="Surprise me"><span>{spin ?? 'Surprise me'}</span><i className="tri gold" /></button>
       </div>
       {rest.length > 0 && <PosterRow title={`${mood.label} Reel`} posts={rest} onOpen={onOpen} />}
