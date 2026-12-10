@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {useServers} from '../store/servers';
 import {providerApi} from '../provider/manager';
@@ -8,19 +8,22 @@ import {IconPlay, IconSearch} from '../components/Icons';
 import {load} from '../lib/storage';
 import {useSettings} from '../lib/settings';
 import {imgUrl} from '../lib/http';
+import {supabase} from '../lib/supabase';
+import type {Info, Provider} from '../provider/types';
+import MoodReel from '../components/MoodReel';
 
 type Rows = Record<string, Post[] | 'error'>;
 
 /** A catalog row that downloads its posters only when it is about to be scrolled into view (saves mobile data). */
-const LazyRow = ({provider, cat, onOpen}: {provider: NonNullable<ReturnType<typeof useServers>['active']>; cat: Catalog; onOpen: (p: Post) => void}) => {
+const LazyRow = ({provider, cat, onOpen, onLoaded}: {provider: NonNullable<ReturnType<typeof useServers>['active']>; cat: Catalog; onOpen: (p: Post) => void; onLoaded?: (title: string, posts: Post[]) => void}) => {
   const [ref, near] = useNearScreen();
   const [posts, setPosts] = useState<Post[] | 'error' | null>(null);
   useEffect(() => {
     if (!near) return;
     let dead = false;
-    providerApi.posts(provider, cat.filter, 1).then(p => !dead && setPosts(p)).catch(() => !dead && setPosts('error'));
+    providerApi.posts(provider, cat.filter, 1).then(p => { if (!dead) { setPosts(p); onLoaded?.(cat.title, p); } }).catch(() => !dead && setPosts('error'));
     return () => { dead = true; };
-  }, [near, provider, cat.filter]);
+  }, [near, provider, cat.filter]); // eslint-disable-line react-hooks/exhaustive-deps
   if (posts === 'error' || (Array.isArray(posts) && posts.length === 0)) return null;
   return <div ref={ref}><PosterRow title={cat.title} posts={posts} onOpen={onOpen} /></div>;
 };
@@ -33,8 +36,8 @@ const LazyRow = ({provider, cat, onOpen}: {provider: NonNullable<ReturnType<type
  *  - it pauses when the tab/app is hidden, when the banner is scrolled out of view, with Data Saver on and with reduced motion.
  */
 const SLIDE_MS = 5500;
-const HeroSlider = ({slides, serverName, onOpen}: {slides: Post[]; serverName?: string; onOpen: (p: Post) => void}) => {
-  const nav = useNavigate();
+const metaCache = new Map<string, string[]>();
+const HeroSlider = ({slides, serverName, provider, onOpen}: {slides: Post[]; serverName?: string; provider?: Provider; onOpen: (p: Post) => void}) => {
   const [idx, setIdx] = useState(0);
   const [prev, setPrev] = useState<number | null>(null);
   const [inView, setInView] = useState(true);
@@ -90,6 +93,18 @@ const HeroSlider = ({slides, serverName, onOpen}: {slides: Post[]; serverName?: 
   }, [playing, go, idx]);
 
   const cur = slides[idx];
+  // genres of the current banner title (one cached lookup per title, like the app's hero)
+  const [genres, setGenres] = useState<string[]>([]);
+  useEffect(() => {
+    if (!provider || !cur) return;
+    const key = `${provider.key}|${cur.link}`;
+    const hit = metaCache.get(key);
+    if (hit) { setGenres(hit); return; }
+    setGenres([]);
+    let dead = false;
+    providerApi.meta(provider, cur.link).then((i: Info) => { const g = (i?.tags ?? []).filter(Boolean).slice(0, 3); metaCache.set(key, g); if (!dead) setGenres(g); }).catch(() => {});
+    return () => { dead = true; };
+  }, [provider, cur?.link]); // eslint-disable-line react-hooks/exhaustive-deps
   const layer = (i: number, cls: string) => (
     <div key={i} className={`hero-slide ${cls}`}>
       <img className="hero-bg" src={imgUrl(slides[i].image)} alt="" decoding="async" draggable={false}
@@ -108,14 +123,9 @@ const HeroSlider = ({slides, serverName, onOpen}: {slides: Post[]; serverName?: 
       }}>
       {prev !== null && layer(prev, 'out')}
       {layer(idx, prev === null && idx === 0 ? 'init' : 'in')}
-      <div className="hero-top">
-        <span className="hero-top-spacer" />
-        <span className="wordmark">CINE<b>HUB</b></span>
-        <button className="round press" onClick={() => nav('/search')} aria-label="Search"><IconSearch /></button>
-      </div>
       <div className="hero-body" key={idx}>
         <h1 className="title-xl">{cur.title}</h1>
-        <div className="muted hero-server">{serverName}</div>
+        <div className="muted hero-server">{genres.length ? genres.join(' \u2022 ') : serverName}</div>
         <div className="hero-actions">
           <button className="btn primary press" onClick={() => onOpen(cur)}><IconPlay /> Play</button>
         </div>
@@ -137,6 +147,24 @@ export default function Home() {
   const [catalog, setCatalog] = useState<Catalog[] | null>(null);
   const [rows, setRows] = useState<Rows>({});
   const [fail, setFail] = useState('');
+  const [drawer, setDrawer] = useState(false);
+  const [extra, setExtra] = useState<Record<string, Post[]>>({});
+  const [me, setMe] = useState<{name: string; avatar?: string} | null>(null);
+  useEffect(() => {
+    void supabase.auth.getSession().then(async ({data}) => {
+      const u = data.session?.user; if (!u) return;
+      let r: {data: unknown; error: unknown} = await supabase.from('profiles').select('display_name, avatar_url').eq('id', u.id).maybeSingle();
+      if (r.error) r = await supabase.from('profiles').select('display_name').eq('id', u.id).maybeSingle();
+      const d = r.data as {display_name?: string; avatar_url?: string | null} | null;
+      setMe({name: d?.display_name || u.email?.split('@')[0] || '?', avatar: d?.avatar_url || undefined});
+    }).catch(() => {});
+  }, []);
+  const onLoaded = useCallback((title: string, posts: Post[]) => setExtra(e => (e[title] ? e : {...e, [title]: posts})), []);
+  const moodRows = useMemo(() => {
+    const all: Record<string, Post[]> = {...extra};
+    for (const [t, v] of Object.entries(rows)) if (Array.isArray(v)) all[t] = v;
+    return Object.entries(all).map(([title, Posts]) => ({title, Posts}));
+  }, [rows, extra]);
 
   const open = (p: Post) => nav(`/info?p=${encodeURIComponent(active!.key)}&link=${encodeURIComponent(p.link)}`);
 
@@ -166,14 +194,23 @@ export default function Home() {
   const slides = Array.isArray(first) ? first.filter(p => p.image).slice(0, 6) : [];
 
   return (
-    <div className="page">
+    <div className="page home">
+      <div className="home-top">
+        <button className="round press" onClick={() => setDrawer(true)} aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
+        <span className="wordmark">CINE<b>HUB</b></span>
+        <div className="home-top-right">
+          <button className="round press" onClick={() => nav('/search')} aria-label="Search"><IconSearch /></button>
+          <button className="avatar press" onClick={() => nav('/settings/account')} aria-label="Profile">{me?.avatar ? <img src={imgUrl(me.avatar)} alt="" /> : (me?.name?.[0] ?? '?').toUpperCase()}</button>
+        </div>
+      </div>
       <div className="m-bar"><img src="/logo.png" alt="" width={30} height={30} /><span>CineHub</span></div>
       {slides.length ? (
-        <HeroSlider key={active?.key} slides={slides} serverName={active?.name} onOpen={open} />
+        <HeroSlider key={active?.key} slides={slides} serverName={active?.name} provider={active ?? undefined} onOpen={open} />
       ) : (
         <div style={{height: 56}} />
       )}
       <ServerRow providers={providers} active={active} onSelect={select} />
+      {moodRows.length > 0 && <MoodReel rows={moodRows} onOpen={open} />}
       {settings.showContinue && resume.length > 0 && (
         <PosterRow title="Continue watching" posts={resume.map(r => ({title: r.title, image: r.image, link: `${r.providerKey}\u0001${r.link}`}))}
           onOpen={p => { const [k, l] = p.link.split('\u0001'); nav(`/info?p=${encodeURIComponent(k)}&link=${encodeURIComponent(l)}`); }} />
@@ -181,13 +218,31 @@ export default function Home() {
       {fail && <Message title="This server is not responding" text={fail} />}
       {!fail && !catalog && <PosterRow title="Loading" posts={null} onOpen={open} />}
       {catalog?.map((c, i) => {
-        if (i > 0) return <LazyRow key={c.title} provider={active!} cat={c} onOpen={open} />;
+        if (i > 0) return <LazyRow key={c.title} provider={active!} cat={c} onOpen={open} onLoaded={onLoaded} />;
         const r = rows[c.title];
         if (r === 'error') return null;
         if (Array.isArray(r) && r.length === 0) return null;
         return <PosterRow key={c.title} title={c.title} posts={r ?? null} onOpen={open} />;
       })}
       <div style={{height: 60}} />
+      <div className={`drawer-wrap${drawer ? ' open' : ''}`} onClick={() => setDrawer(false)}>
+        <aside className="drawer" onClick={e => e.stopPropagation()}>
+          <div className="drawer-head"><img src="/logo.png" alt="" width={34} height={34} /><span className="wordmark">CINE<b>HUB</b></span></div>
+          <div className="drawer-title">Servers</div>
+          <div className="drawer-list">
+            {providers.map(p => (
+              <button key={p.key} className={`drawer-item press${active?.key === p.key ? ' on' : ''}`} onClick={() => { select(p); setDrawer(false); }}>
+                <span className="dl-logo">{p.logo ? <img src={imgUrl(p.logo)} alt="" loading="lazy" /> : p.name.trim().charAt(0).toUpperCase()}</span>
+                <span className="dl-name">{p.name}</span>
+                {active?.key === p.key && <b>✓</b>}
+              </button>
+            ))}
+          </div>
+          <div className="drawer-title">More</div>
+          <button className="drawer-item press" onClick={() => nav('/party')}><span className="dl-name">Watch Together</span></button>
+          <button className="drawer-item press" onClick={() => nav('/settings')}><span className="dl-name">Settings</span></button>
+        </aside>
+      </div>
     </div>
   );
 }

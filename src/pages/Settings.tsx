@@ -40,13 +40,16 @@ export default function Settings() {
           <Cell label={profile?.display_name || 'Profile'} hint={session?.user.email} onClick={go('account')}>{CHEVRON}</Cell>
           {profile?.role === 'admin' && <Cell label="Admin Panel" hint="Servers and Live TV links" onClick={go('admin')}>{CHEVRON}</Cell>}
         </Group>
+        <Group title="Together">
+          <Cell label="Watch Together" hint="Watch with family and friends in sync" onClick={() => nav('/party')}>{CHEVRON}</Cell>
+        </Group>
         <Group title="Options">
           <Cell label="Appearance" onClick={go('appearance')}>{CHEVRON}</Cell>
           <Cell label="Player settings" onClick={go('player')}>{CHEVRON}</Cell>
           <Cell label="Subtitle style" onClick={go('subtitles')}>{CHEVRON}</Cell>
           <Cell label="Preferences" onClick={go('preferences')}>{CHEVRON}</Cell>
         </Group>
-        <Group title="Data management"><Cell label="Cache, backup and reset" onClick={go('data')}>{CHEVRON}</Cell></Group>
+        <DataCells title="Data Management" />
         <Group title="About"><Cell label="About CineHub" onClick={go('about')}>{CHEVRON}</Cell></Group>
       </Page>
     );
@@ -143,7 +146,7 @@ const Preferences = ({back}: {back: () => void}) => {
 };
 
 const BACKUP_KEYS = ['library', 'progress', 'settings', 'active-provider'];
-const Data = ({back}: {back: () => void}) => {
+const DataCells = ({title}: {title?: string}) => {
   const [msg, setMsg] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const clearCache = () => {
@@ -168,8 +171,8 @@ const Data = ({back}: {back: () => void}) => {
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Could not read that file'); }
   };
   return (
-    <Page title="Data management" back={back}>
-      <Group>
+    <>
+      <Group title={title}>
         <Cell label="Clear cache" hint="Server lists and provider data" onClick={clearCache} />
         <Cell label="Export backup" hint="Library, progress and settings" onClick={exportBackup} />
         <Cell label="Import backup" onClick={() => file.current?.click()} />
@@ -178,9 +181,10 @@ const Data = ({back}: {back: () => void}) => {
       </Group>
       <input ref={file} type="file" accept="application/json" hidden onChange={e => e.target.files?.[0] && importBackup(e.target.files[0])} />
       {msg && <p className="muted">{msg}</p>}
-    </Page>
+    </>
   );
 };
+const Data = ({back}: {back: () => void}) => <Page title="Data management" back={back}><DataCells /></Page>;
 
 const About = ({back}: {back: () => void}) => (
   <Page title="About" back={back}>

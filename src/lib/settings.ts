@@ -20,6 +20,8 @@ export interface Settings {
   volumeBoost: boolean;
   ambient: boolean;
   hiddenControls: string[];
+  controlLabels: 'full' | 'short' | 'hidden';
+  controlScale: number; // player control size, 0.8..1.4
 }
 
 export const DEFAULTS: Settings = {
@@ -41,6 +43,8 @@ export const DEFAULTS: Settings = {
   volumeBoost: true,
   ambient: true,
   hiddenControls: [],
+  controlLabels: 'full',
+  controlScale: 1,
 };
 
 let state: Settings = {...DEFAULTS, ...load<Partial<Settings>>('settings', {})};
@@ -54,6 +58,7 @@ export const applySettings = (s: Settings = state) => {
   r.setProperty('--sub-bg', `rgba(0,0,0,${s.subBg})`);
   r.setProperty('--sub-bottom', `${s.subBottom}%`);
   r.setProperty('--sub-shadow', s.subEdge === 'shadow' ? '0 2px 6px rgba(0,0,0,.9)' : s.subEdge === 'outline' ? '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000' : 'none');
+  r.setProperty('--ctl-scale', `${s.controlScale}`);
   document.body.classList.toggle('reduce-motion', s.reduceMotion);
 };
 

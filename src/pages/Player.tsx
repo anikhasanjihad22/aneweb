@@ -8,6 +8,8 @@ import {appFetch, proxyUrl} from '../lib/http';
 import {load, save} from '../lib/storage';
 import {getSettings, updateSettings, useSettings} from '../lib/settings';
 import {videoProxyAllowed} from '../lib/videoProxy';
+import {dropReaction, leaveRoom, sendChat, sendReaction, usePartyState, type PartyParams, type PartyReaction} from '../lib/party';
+import {usePartySync} from '../lib/partySync';
 import {makeNativeLoader} from '../player/hlsLoader';
 import {cueAt, parseSubtitles, type Cue} from '../player/subtitles';
 import {IconBack, IconBack10, IconFull, IconFwd10, IconPause, IconPlay} from '../components/Icons';
@@ -19,7 +21,7 @@ interface State {
   direct?: {url: string; headers?: Record<string, string>; live?: boolean};
   local?: {url: string};
 }
-type MenuId = 'audio' | 'subtitle' | 'speed' | 'quality' | 'server' | 'resize' | 'sleep' | 'volume' | null;
+type MenuId = 'audio' | 'subtitle' | 'speed' | 'quality' | 'server' | 'resize' | 'sleep' | 'volume' | 'controls' | null;
 
 // Same rule as the phone app: the first 5 seconds of every video (not Live TV) play without sound.
 // It follows the playback position, so seeking back to the start mutes again, and the viewer cannot override it.
@@ -55,10 +57,14 @@ const ICON: Record<string, ReactNode> = {
   next: <Svg><path d="M6 5l9 7-9 7z" fill="currentColor" /><path d="M18 5v14" /></Svg>,
   download: <Svg><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14" /></Svg>,
   volume: <Svg><path d="M11 5 6 9H3v6h3l5 4z" /><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12" /></Svg>,
+  cast: <Svg><path d="M3 18a3 3 0 0 1 3 3M3 14a7 7 0 0 1 7 7M3 10a11 11 0 0 1 11 11" /><path d="M3 6V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3" /></Svg>,
+  party: <Svg><circle cx="9" cy="8" r="3.2" /><path d="M3 20a6 6 0 0 1 12 0" /><circle cx="17" cy="9" r="2.4" /><path d="M16 14.2A5 5 0 0 1 21 19" /></Svg>,
+  more: <Svg><circle cx="5" cy="12" r="1.4" fill="currentColor" /><circle cx="12" cy="12" r="1.4" fill="currentColor" /><circle cx="19" cy="12" r="1.4" fill="currentColor" /></Svg>,
+  sun: <Svg><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" /></Svg>,
   mute: <Svg><path d="M11 5 6 9H3v6h3l5 4z" /><path d="m16 9 5 6M21 9l-5 6" /></Svg>,
 };
 export const PLAYER_CONTROLS: Array<[string, string]> = [
-  ['sleep', 'Sleep timer'], ['lock', 'Lock controls'], ['audio', 'Audio track'], ['subtitle', 'Subtitles'], ['speed', 'Playback speed'],
+  ['sleep', 'Sleep timer'], ['lock', 'Lock controls'], ['cast', 'Cast'], ['party', 'Watch together'], ['audio', 'Audio track'], ['subtitle', 'Subtitles'], ['speed', 'Playback speed'],
   ['quality', 'Quality'], ['pip', 'Picture in picture'], ['server', 'Server'], ['resize', 'Resize'], ['episodes', 'Episodes'], ['next', 'Next episode'],
 ];
 
@@ -71,6 +77,11 @@ const Menu = ({title, children}: {title: string; children: ReactNode}) => (
 const Opt = ({on, onClick, children}: {on?: boolean; onClick: () => void; children: ReactNode}) => (
   <button className={`opt${on ? ' on' : ''}`} onClick={onClick}><span>{children}</span>{on && <b>✓</b>}</button>
 );
+
+const FloatReaction = ({r}: {r: PartyReaction}) => {
+  useEffect(() => { const t = window.setTimeout(() => dropReaction(r.id), 3200); return () => window.clearTimeout(t); }, [r.id]);
+  return <div className="react-float" style={{left: `${10 + (parseInt(r.id.slice(-3), 10) % 60)}%`}}><span>{r.emoji}</span><small>{r.name}</small></div>;
+};
 
 export default function Player() {
   const st = useLocation().state as State | null;
@@ -175,6 +186,26 @@ export default function Player() {
   }, [st?.link, st?.direct?.url, st?.local?.url, provider]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const stream = streams?.[idx];
+
+  // ---- Watch Together ----
+  const party = usePartyState();
+  const [partyOpen, setPartyOpen] = useState(false);
+  const [chatText, setChatText] = useState('');
+  const chatEnd = useRef<HTMLDivElement>(null);
+  const shared = useMemo<PartyParams | null>(() => {
+    if (!provider || !st?.link || st.local || st.direct) return null;
+    const list = (st.queue ?? [{title: st.title, link: st.link, type: st.type ?? 'movie'}]).map(e => ({title: e.title, link: e.link}));
+    return {linkIndex: st.index ?? 0, episodeList: list, type: st.type ?? 'movie', primaryTitle: st.title, poster: {poster: st.image}, providerValue: provider.value, infoUrl: st.infoLink};
+  }, [provider, st]);
+  usePartySync(video, shared, st?.title ?? '', `${idx}|${progressId}`);
+  useEffect(() => { chatEnd.current?.scrollIntoView({block: 'end'}); }, [party.chat.length, partyOpen]);
+
+  // ---- brightness / volume swipes (touch) ----
+  const [bright, setBright] = useState(1);
+  const [hud, setHud] = useState<{kind: 'volume' | 'brightness'; v: number} | null>(null);
+  const gest = useRef<{x: number; y: number; side: 'l' | 'r'; on: boolean; y0: number; base: number; h: number} | null>(null);
+  const hudTimer = useRef<number>();
+  const longPress = useRef<number>();
 
   const skipOrFail = useCallback(() => {
     if (streams && idx + 1 < streams.length) { say('Trying another server…'); setIdx(idx + 1); }
@@ -357,6 +388,17 @@ export default function Player() {
   const bar = (id: string, label: string, on: boolean, click: () => void, icon = id, text?: string) =>
     show(id) ? <button key={id} className={`pbtn press${on ? ' on' : ''}${text ? ' lbl' : ''}`} onClick={e => { e.stopPropagation(); click(); }} title={label} aria-label={label}>{ICON[icon]}{text && <span className="lt">{text}</span>}</button> : null;
   const open = (m: MenuId) => setMenu(menu === m ? null : m);
+  const cast = async () => {
+    const v = video.current as (HTMLVideoElement & {remote?: {prompt: () => Promise<void>}; webkitShowPlaybackTargetPicker?: () => void}) | null;
+    if (!v) return;
+    try {
+      if (v.remote?.prompt) await v.remote.prompt();
+      else if (v.webkitShowPlaybackTargetPicker) v.webkitShowPlaybackTargetPicker();
+      else say('Casting is not supported in this browser');
+    } catch { say('No cast device found, or this source can not be cast'); }
+  };
+  const SHORT: Record<string, string> = {audio: 'Audio', subtitle: 'Subs', speed: 'Speed', quality: 'HD', server: 'Server', resize: 'Fit', pip: 'PiP'};
+  const lab = (id: string, full: string) => settings.controlLabels === 'hidden' ? undefined : settings.controlLabels === 'short' ? (SHORT[id] ?? full) : full;
 
   if (locked) {
     return (
@@ -371,6 +413,24 @@ export default function Player() {
     <div ref={wrap} className={`player${idle && playing && !menu && !panel ? ' idle' : ''}`} onMouseMove={wake}
       style={glow ? {background: `radial-gradient(ellipse at center, rgba(${glow},.55), #000 72%)`} : undefined}
       onClick={() => { setMenu(null); }}
+      onTouchStart={e => {
+        if ((e.target as HTMLElement).closest('.pl-top,.pl-bot,.pl-center,.menu,.ep-panel,.party-panel')) { gest.current = null; return; }
+        const t = e.touches[0]; const r = e.currentTarget.getBoundingClientRect();
+        gest.current = {x: t.clientX, y: t.clientY, side: (t.clientX - r.left) / r.width < 0.5 ? 'l' : 'r', on: false, y0: 0, base: 0, h: r.height};
+      }}
+      onTouchMove={e => {
+        const g = gest.current; if (!g) return; const t = e.touches[0];
+        if (!g.on) {
+          const dy = g.y - t.clientY, dx = t.clientX - g.x;
+          if (Math.abs(dy) < 14 || Math.abs(dy) < Math.abs(dx) * 1.5) return;
+          g.on = true; g.y0 = t.clientY; g.base = g.side === 'l' ? bright : vol;
+        }
+        const d = (g.y0 - t.clientY) / (g.h * 0.7);
+        if (g.side === 'l') { const v = Math.max(0.2, Math.min(1.6, g.base + d * 1.4)); setBright(v); setHud({kind: 'brightness', v: (v - 0.2) / 1.4}); }
+        else { const max = boostOk && settings.volumeBoost ? 2 : 1; const v = Math.max(0, Math.min(max, g.base + d * max)); applyVolume(v); setHud({kind: 'volume', v: v / max}); }
+        window.clearTimeout(hudTimer.current); hudTimer.current = window.setTimeout(() => setHud(null), 900);
+      }}
+      onTouchEnd={() => { gest.current = null; window.clearTimeout(hudTimer.current); hudTimer.current = window.setTimeout(() => setHud(null), 500); }}
       onWheel={e => { applyVolume(vol + (e.deltaY < 0 ? 0.05 : -0.05)); wake(); }}
       onDoubleClick={e => {
         const r = e.currentTarget.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width;
@@ -378,7 +438,7 @@ export default function Player() {
       }}>
       <video
         ref={video}
-        style={{objectFit, transform: settings.resize === 'zoom' ? 'scale(1.18)' : undefined, background: 'transparent'}}
+        style={{objectFit, transform: settings.resize === 'zoom' ? 'scale(1.18)' : undefined, background: 'transparent', filter: bright !== 1 ? `brightness(${bright})` : undefined}}
         onClick={e => { e.stopPropagation(); setMenu(null); toggle(); }}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
@@ -434,6 +494,8 @@ export default function Player() {
         </div>
         {bar('sleep', sleepLeft ? `Sleep timer (${sleepLeft === 'end' ? 'end of episode' : sleepLeft + ' min'})` : 'Sleep timer', sleepLeft != null, () => open('sleep'))}
         {bar('lock', 'Lock controls', false, () => { setLocked(true); setMenu(null); wake(); })}
+        {!live && bar('cast', 'Cast', false, () => void cast())}
+        {party.code && bar('party', 'Watch together', partyOpen, () => { setPartyOpen(o => !o); setMenu(null); })}
         {show('episodes') && q && q.length > 1 && bar('episodes', 'Episodes', panel, () => setPanel(p => !p))}
       </div>
 
@@ -453,6 +515,27 @@ export default function Player() {
           <button className="round press" onClick={() => setSubDelay(d => Math.round((d - 0.1) * 10) / 10)}>−</button>
           <b>{subDelay > 0 ? '+' : ''}{subDelay.toFixed(1)}s</b>
           <button className="round press" onClick={() => setSubDelay(d => Math.round((d + 0.1) * 10) / 10)}>+</button></div>
+        <div className="menu-title">Style</div>
+        <div className="delay"><span>Size</span>
+          <button className="round press" onClick={() => updateSettings({subSize: Math.max(50, settings.subSize - 10)})}>−</button><b>{settings.subSize}%</b>
+          <button className="round press" onClick={() => updateSettings({subSize: Math.min(200, settings.subSize + 10)})}>+</button></div>
+        <div className="delay"><span>Color</span>
+          {['#ffffff', '#ffd60a', '#30d158', '#64d2ff'].map(c => <button key={c} className={`swatch${settings.subColor === c ? ' on' : ''}`} style={{background: c}} onClick={() => updateSettings({subColor: c})} aria-label={c} />)}</div>
+        <div className="delay"><span>Background</span>
+          {([[0, 'Off'], [0.55, 'Dim'], [0.9, 'Solid']] as const).map(([v, l]) => <button key={l} className={`mini${settings.subBg === v ? ' on' : ''}`} onClick={() => updateSettings({subBg: v})}>{l}</button>)}</div>
+        <div className="delay"><span>Edge</span>
+          {([['none', 'None'], ['shadow', 'Shadow'], ['outline', 'Outline']] as const).map(([v, l]) => <button key={v} className={`mini${settings.subEdge === v ? ' on' : ''}`} onClick={() => updateSettings({subEdge: v})}>{l}</button>)}</div>
+      </Menu>}
+      {menu === 'controls' && <Menu title="Customize controls">
+        {PLAYER_CONTROLS.filter(([id]) => id !== 'party' || party.code).map(([id, label]) => (
+          <Opt key={id} on={!hidden.has(id)} onClick={() => updateSettings({hiddenControls: hidden.has(id) ? settings.hiddenControls.filter(x => x !== id) : [...settings.hiddenControls, id]})}>{label}</Opt>
+        ))}
+        <div className="menu-title">Labels</div>
+        <div className="delay">{([['full', 'Full'], ['short', 'Short'], ['hidden', 'Hidden']] as const).map(([v, l]) => <button key={v} className={`mini${settings.controlLabels === v ? ' on' : ''}`} onClick={() => updateSettings({controlLabels: v})}>{l}</button>)}</div>
+        <div className="delay"><span>Size</span>
+          <button className="round press" onClick={() => updateSettings({controlScale: Math.max(0.8, Math.round((settings.controlScale - 0.1) * 10) / 10)})}>−</button><b>{Math.round(settings.controlScale * 100)}%</b>
+          <button className="round press" onClick={() => updateSettings({controlScale: Math.min(1.4, Math.round((settings.controlScale + 0.1) * 10) / 10)})}>+</button></div>
+        <button className="opt" onClick={() => updateSettings({hiddenControls: [], controlLabels: 'full', controlScale: 1})}><span>Reset to default</span></button>
       </Menu>}
       {menu === 'speed' && <Menu title="Playback speed">
         {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map(r => <Opt key={r} on={speed === r} onClick={() => setRate(r)}>{r === 1 ? 'Normal' : `${r}×`}</Opt>)}
@@ -476,6 +559,25 @@ export default function Player() {
         {!boostOk && <div className="menu-empty">Volume boost works with streamed sources.</div>}
       </Menu>}
       <input ref={fileInput} type="file" accept=".srt,.vtt,text/vtt" hidden onChange={e => e.target.files?.[0] && void subFromFile(e.target.files[0])} />
+
+      {partyOpen && party.code && (
+        <aside className="party-panel" onClick={e => e.stopPropagation()}>
+          <div className="menu-title">Party {party.code} · {party.members.length} watching</div>
+          <div className="party-chat">
+            {party.chat.length === 0 && <div className="menu-empty">Say hi, or send a reaction.</div>}
+            {party.chat.map(m => <div key={m.id} className={`msg${m.mine ? ' mine' : ''}`}><b>{m.mine ? 'You' : m.name}</b> {m.text}</div>)}
+            <div ref={chatEnd} />
+          </div>
+          <div className="party-react">{['❤️', '😂', '😮', '👏', '🔥'].map(e => <button key={e} className="press" onClick={() => sendReaction(e)}>{e}</button>)}</div>
+          <form onSubmit={e => { e.preventDefault(); sendChat(chatText); setChatText(''); }}>
+            <input className="input" placeholder="Say something…" value={chatText} maxLength={300} onChange={e => setChatText(e.target.value)} />
+            <button className="btn accent press" style={{height: 38, padding: '0 16px'}}>Send</button>
+          </form>
+          <button className="opt" onClick={() => { void leaveRoom(); setPartyOpen(false); }}><span style={{color: 'var(--accent)'}}>Leave room</span></button>
+        </aside>
+      )}
+      {party.code && party.reactions.length > 0 && <div className="reactions">{party.reactions.map(r => <FloatReaction key={r.id} r={r} />)}</div>}
+      {hud && <div className="gesture-hud"><span>{hud.kind === 'volume' ? ICON.volume : ICON.sun}</span><div className="hud-bar"><i style={{width: `${Math.round(hud.v * 100)}%`}} /></div></div>}
 
       {panel && q && (
         <aside className="ep-panel" onClick={e => e.stopPropagation()}>
@@ -507,17 +609,20 @@ export default function Player() {
             <span className="time" style={{textAlign: 'right'}}>{fmt(dur)}</span>
           </div>
         )}
-        <div className="ctrl">
+        <div className="ctrl"
+          onPointerDown={e => { if ((e.target as HTMLElement).closest('.pbtn,.round')) return; window.clearTimeout(longPress.current); longPress.current = window.setTimeout(() => open('controls'), 550); }}
+          onPointerUp={() => window.clearTimeout(longPress.current)} onPointerLeave={() => window.clearTimeout(longPress.current)}>
           {next && show('next') && <button className="pbtn press" onClick={() => goTo(qi + 1)} title="Next episode" aria-label="Next episode">{ICON.next}</button>}
           <button className="pbtn press" onClick={() => open('volume')} title="Volume" aria-label="Volume" onContextMenu={e => { e.preventDefault(); setMuted(m => !m); }}>{muted || vol === 0 || (introMuted && !live) ? ICON.mute : ICON.volume}</button>
           <div style={{flex: 1}} />
-          {show('audio') && bar('audio', 'Audio track', menu === 'audio', () => open('audio'), 'audio', 'Audio')}
-          {show('subtitle') && bar('subtitle', 'Subtitles', cues.length > 0, () => open('subtitle'), 'subtitle', 'Subtitle')}
-          {!live && show('speed') && bar('speed', 'Playback speed', speed !== 1, () => open('speed'), 'speed', 'Speed')}
-          {show('quality') && levels.length > 1 && bar('quality', 'Quality', level !== -1, () => open('quality'), 'quality', 'Quality')}
-          {show('server') && streams && streams.length > 1 && bar('server', 'Server', menu === 'server', () => open('server'), 'server', 'Server')}
-          {show('resize') && bar('resize', 'Resize', settings.resize !== 'contain', () => open('resize'), 'resize', 'Resize')}
-          {show('pip') && 'pictureInPictureEnabled' in document && bar('pip', 'Picture in picture', false, () => void pip(), 'pip', 'PiP')}
+          {show('audio') && bar('audio', 'Audio track', menu === 'audio', () => open('audio'), 'audio', lab('audio', 'Audio'))}
+          {show('subtitle') && bar('subtitle', 'Subtitles', cues.length > 0, () => open('subtitle'), 'subtitle', lab('subtitle', 'Subtitle'))}
+          {!live && show('speed') && bar('speed', 'Playback speed', speed !== 1, () => open('speed'), 'speed', lab('speed', 'Speed'))}
+          {show('quality') && levels.length > 1 && bar('quality', 'Quality', level !== -1, () => open('quality'), 'quality', lab('quality', 'Quality'))}
+          {show('server') && streams && streams.length > 1 && bar('server', 'Server', menu === 'server', () => open('server'), 'server', lab('server', 'Server'))}
+          {show('resize') && bar('resize', 'Resize', settings.resize !== 'contain', () => open('resize'), 'resize', lab('resize', 'Resize'))}
+          {show('pip') && 'pictureInPictureEnabled' in document && bar('pip', 'Picture in picture', false, () => void pip(), 'pip', lab('pip', 'PiP'))}
+          <button className={`pbtn press${menu === 'controls' ? ' on' : ''}`} onClick={() => open('controls')} title="Customize controls" aria-label="Customize controls">{ICON.more}</button>
           <button className="round press" onClick={() => void toggleFull()} aria-label="Full screen"><IconFull /></button>
         </div>
       </div>
