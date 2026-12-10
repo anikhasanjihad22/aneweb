@@ -36,6 +36,7 @@ export default function Login() {
     <div className="login">
       <form className="card" onSubmit={submit}>
         <img className="logo" src="/logo.png" alt="" />
+        <div className="wordmark big">CINE<b>HUB</b></div>
         <h1>{mode === 'in' ? 'Welcome back' : mode === 'up' ? 'Create account' : 'Reset password'}</h1>
         <div className="sub">{mode === 'forgot' ? 'We will email you a reset link' : 'Sign in to continue to CineHub'}</div>
         <input className="field" type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} autoFocus required />

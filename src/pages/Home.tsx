@@ -4,7 +4,7 @@ import {useServers} from '../store/servers';
 import {providerApi} from '../provider/manager';
 import type {Catalog, Post} from '../provider/types';
 import {Message, PosterRow, ServerRow, useNearScreen} from '../components/Parts';
-import {IconPlay} from '../components/Icons';
+import {IconPlay, IconSearch} from '../components/Icons';
 import {load} from '../lib/storage';
 import {useSettings} from '../lib/settings';
 import {imgUrl} from '../lib/http';
@@ -34,6 +34,7 @@ const LazyRow = ({provider, cat, onOpen}: {provider: NonNullable<ReturnType<type
  */
 const SLIDE_MS = 5500;
 const HeroSlider = ({slides, serverName, onOpen}: {slides: Post[]; serverName?: string; onOpen: (p: Post) => void}) => {
+  const nav = useNavigate();
   const [idx, setIdx] = useState(0);
   const [prev, setPrev] = useState<number | null>(null);
   const [inView, setInView] = useState(true);
@@ -107,12 +108,16 @@ const HeroSlider = ({slides, serverName, onOpen}: {slides: Post[]; serverName?: 
       }}>
       {prev !== null && layer(prev, 'out')}
       {layer(idx, prev === null && idx === 0 ? 'init' : 'in')}
+      <div className="hero-top">
+        <span className="hero-top-spacer" />
+        <span className="wordmark">CINE<b>HUB</b></span>
+        <button className="round press" onClick={() => nav('/search')} aria-label="Search"><IconSearch /></button>
+      </div>
       <div className="hero-body" key={idx}>
-        <div className="muted" style={{fontWeight: 600, marginBottom: 8}}>{serverName}</div>
         <h1 className="title-xl">{cur.title}</h1>
-        <div style={{display: 'flex', gap: 12, marginTop: 22}}>
+        <div className="muted hero-server">{serverName}</div>
+        <div className="hero-actions">
           <button className="btn primary press" onClick={() => onOpen(cur)}><IconPlay /> Play</button>
-          <button className="btn glass press" onClick={() => onOpen(cur)}>More info</button>
         </div>
       </div>
       {n > 1 && (

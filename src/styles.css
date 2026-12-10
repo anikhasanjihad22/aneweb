@@ -513,24 +513,36 @@ body { font-family: var(--font); letter-spacing: -.15px; }
 .card .logo { box-shadow: none; border-radius: 0; object-fit: contain; width: 84px; height: 84px; }
 .m-bar img { border-radius: 0; }
 
-/* ---- player: floating pill control bar, red seek bar ---- */
-.pl-top { background: linear-gradient(rgba(0,0,0,.72), transparent); }
-.pl-bot { background: none; padding: 60px 24px 22px; }
-.pl-bot > * { background: rgba(0,0,0,.5); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
-.pl-bot > .ctrl { padding: 8px 18px; }
-.pl-bot > :first-child { border-radius: 28px 28px 0 0; padding-top: 14px; }
-.pl-bot > :last-child { border-radius: 0 0 28px 28px; padding-bottom: 12px; }
-.pl-bot > :only-child { border-radius: 28px; }
-.pl-bot { gap: 0; }
-.bar { background: rgba(255,255,255,.25); height: 4px; }
-.bar:hover { height: 8px; }
-.bar .buf { background: rgba(255,255,255,.35); }
+/* ---- player: same layout as the app (transparent bars, centred play + skip, thin seek bar, icon+label row) ---- */
+.pl-top { background: linear-gradient(rgba(0,0,0,.7), transparent); padding: 18px 24px 40px; }
+.pl-bot { background: linear-gradient(transparent, rgba(0,0,0,.78)); padding: 70px 24px 14px; gap: 4px; }
+.round, .pbtn { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; color: rgba(255,255,255,.6); }
+.round:hover, .pbtn:hover { background: rgba(255,255,255,.1); color: #fff; }
+.pbtn.on { background: none; color: var(--accent); }
+.pl-top .round { color: #fff; }
+
+/* centred play + skip buttons */
+.pl-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12%; pointer-events: none; transition: opacity .35s; }
+.pl-center > * { pointer-events: auto; }
+.player.idle .pl-center { opacity: 0; } .player.idle .pl-center > * { pointer-events: none; }
+.playbtn, .seekbtn { display: grid; place-items: center; border-radius: 50%; color: rgba(255,255,255,.94); transition: transform .3s var(--spring), background .2s; }
+.playbtn { width: 76px; height: 76px; } .playbtn svg { width: 46px; height: 46px; }
+.seekbtn { width: 56px; height: 56px; color: rgba(255,255,255,.78); } .seekbtn svg { width: 38px; height: 38px; }
+.playbtn:hover, .seekbtn:hover { background: rgba(255,255,255,.1); color: #fff; }
+
+/* thin seek bar with a round handle */
+.time { color: hsl(0,0%,70%); font-size: 12.5px; }
+.bar { height: 3px; background: rgba(255,255,255,.3); overflow: visible; }
+.bar:hover { height: 5px; }
+.bar .buf { background: rgba(255,255,255,.4); }
 .bar .fill { background: var(--accent); }
-.bar .fill::after { content: ''; position: absolute; right: -6px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(229,9,20,.28); }
-.round.big { background: var(--accent); }
-.round.big:hover { background: #f6121d; }
-.pbtn, .round { color: rgba(255,255,255,.9); }
-.pbtn.on { background: var(--accent); color: #fff; }
+.bar .fill::after { content: ''; position: absolute; right: -7px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.5); transition: transform .2s var(--spring); }
+.bar:hover .fill::after { transform: scale(1.25); }
+
+/* bottom row: icon + label, spread across the width */
+.pl-bot > .ctrl:last-child { justify-content: space-between; gap: 6px; padding-top: 2px; }
+.pbtn.lbl { width: auto; height: 40px; padding: 0 10px; border-radius: 12px; display: inline-flex; align-items: center; gap: 6px; }
+.pbtn.lbl .lt { font-size: 12px; font-weight: 300; letter-spacing: 0; }
 .select { background: rgba(255,255,255,.14); border-radius: 10px; }
 .menu { background: rgba(20,20,20,.94); border-radius: 24px; border-color: var(--line); }
 .opt { border-radius: 14px; }
@@ -542,8 +554,10 @@ body { font-family: var(--font); letter-spacing: -.15px; }
 .live-badge, .chan-live i { color: var(--accent); }
 
 @media (max-width: 700px), (hover: none) and (pointer: coarse) and (max-width: 1100px) {
-  .pl-bot { padding: 40px 12px calc(10px + var(--safe-b)); }
-  .pl-bot > .ctrl { padding: 8px 12px; }
+  .pl-bot { padding: 40px 14px calc(8px + var(--safe-b)); }
+  .pl-bot > .ctrl:last-child { flex-wrap: nowrap; overflow-x: auto; }
+  .pbtn.lbl { padding: 0 6px; flex: 0 0 auto; }
+  .playbtn { width: 68px; height: 68px; } .seekbtn { width: 50px; height: 50px; }
   .menu { border-radius: 24px 24px 0 0; background: rgba(20,20,20,.98); }
   .poster .img { border-radius: 8px; }
   .server.on { background: var(--accent); border-color: var(--accent); }
@@ -551,4 +565,87 @@ body { font-family: var(--font); letter-spacing: -.15px; }
   .hero { border-radius: 24px; }
   .tab.on { background: var(--accent); }
   .navlink.active { background: none; }
+}
+
+/* ---- Home hero: same as the app (full-bleed, wordmark on top, centred title + one Play button) ---- */
+.hero { height: clamp(420px, 64vh, 680px); border-radius: 0; margin: 0; box-shadow: none; align-items: flex-end; }
+.hero::after { background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,.05) 30%, rgba(0,0,0,.6) 72%, var(--bg) 100%); }
+.hero-top { position: absolute; z-index: 4; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: calc(10px + var(--safe-t, 0px)) 18px 0; pointer-events: none; }
+.hero-top > * { pointer-events: auto; }
+.hero-top-spacer { width: 44px; }
+.hero-top .round { color: #fff; background: rgba(0,0,0,.35); }
+.wordmark { font-size: 22px; font-weight: 900; letter-spacing: 4px; color: #fff; text-shadow: 0 0 12px rgba(229,9,20,.55); font-family: var(--font); }
+.wordmark b { color: var(--accent); font-weight: 900; }
+.hero-body { max-width: none; width: 100%; padding: 0 20px 34px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.hero-body .title-xl { font-size: 34px; line-height: 1.1; max-width: 520px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hero-server { font-size: 13px; letter-spacing: .2px; margin-top: 8px; color: rgba(255,255,255,.88); text-transform: none; }
+.hero-actions { display: flex; justify-content: center; margin-top: 14px; width: 100%; }
+.hero-actions .btn { height: 44px; padding: 0 28px; flex: 0 0 auto; }
+.hero-dots { top: auto; right: auto; left: 50%; bottom: 12px; transform: translateX(-50%); }
+.hero-dots i { background: rgba(255,255,255,.4); } .hero-dots i.on { background: #fff; }
+@media (max-width: 700px), (hover: none) and (pointer: coarse) and (max-width: 1100px) {
+  .hero { margin: 0; border-radius: 0; height: clamp(420px, 64vh, 640px); min-height: 0; box-shadow: none; }
+  .hero::after { background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,.05) 30%, rgba(0,0,0,.6) 72%, var(--bg) 100%); }
+  .hero-body { padding: 0 20px 34px; }
+  .hero-body .title-xl { font-size: 28px; }
+  .hero-body .btn { flex: 0 0 auto; height: 44px; border-radius: 9999px; font-size: 15px; }
+  .m-bar { display: none; }
+}
+
+/* ---- Info page: same structure as the app (blurred backdrop on top, centred poster/title/meta, then the list) ---- */
+.info-bg { display: none; }
+.info-backdrop { position: absolute; inset: 0 0 auto 0; height: 340px; overflow: hidden; pointer-events: none; }
+.info-backdrop img { width: 100%; height: 100%; object-fit: cover; filter: blur(18px); transform: scale(1.1); opacity: .75; }
+.info-backdrop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.45), rgba(0,0,0,.1) 40%, var(--bg) 100%); }
+.info-top { z-index: 3; }
+.info-top .round { background: rgba(0,0,0,.45); color: #fff; }
+.info-wrap { flex-direction: column; align-items: center; text-align: center; gap: 16px; max-width: 920px; margin: 0 auto; padding: 56px 18px 24px; }
+.info-poster { width: 150px; border-radius: 12px; box-shadow: 0 12px 36px rgba(0,0,0,.6); }
+.info-wrap > div { width: 100%; min-width: 0; }
+.info .title-xl { font-size: 28px; line-height: 1.12; }
+.info-wrap .chips { justify-content: center; gap: 6px; }
+.info-wrap .chip { background: var(--surface-3); border-radius: 10px; font-size: 12px; padding: 5px 11px; }
+.info-wrap p.muted { margin-left: auto; margin-right: auto; font-size: 14.5px !important; text-align: center; }
+.info-wrap .actions { justify-content: center; margin: 14px 0 18px; }
+.info-wrap .actions .btn { flex: 0 0 auto; padding: 0 26px; }
+.info-wrap .tabs { margin: 8px auto 14px; max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+.info-wrap .tab { white-space: nowrap; }
+.info-wrap .eps { max-width: none; text-align: left; gap: 10px; }
+.ep { background: var(--surface); border-radius: 14px; padding: 12px 14px; }
+.ep:hover { background: var(--surface-2); }
+.ep .n { color: var(--accent); }
+.ep svg { color: rgba(255,255,255,.6); }
+@media (max-width: 700px), (hover: none) and (pointer: coarse) and (max-width: 1100px) {
+  .info-wrap { padding-top: calc(56px + var(--safe-t)); }
+  .info-poster { width: 130px; border-radius: 12px; }
+  .ep { background: var(--surface); }
+}
+
+/* ---- Login: same look as the app's auth screen (black, red glow logo, CINEHUB wordmark, 58px fields, red 54px button) ---- */
+.login { background: radial-gradient(520px 420px at 50% 18%, rgba(229,9,20,.28), transparent 70%), #000; }
+.card { background: rgba(22,22,24,.8); border-radius: 28px; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 14px 40px rgba(0,0,0,.6); }
+.card .logo { width: 104px; height: 104px; margin-bottom: 8px; border-radius: 26px; filter: drop-shadow(0 0 28px rgba(229,9,20,.55)); }
+.wordmark.big { text-align: center; font-size: 30px; letter-spacing: 6px; margin-bottom: 4px; }
+.card h1 { font-family: var(--brand); font-size: 28px; letter-spacing: -.6px; margin-top: 14px; }
+.card .sub { color: rgba(255,255,255,.7); }
+.field { height: 58px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); font-size: 17px; }
+.field:focus { border-color: var(--accent); background: rgba(255,255,255,.08); box-shadow: none; }
+.card .btn.accent { height: 54px; border-radius: 14px; background: var(--accent); font-weight: 800; letter-spacing: .4px; font-size: 17px; }
+.card .btn.accent:disabled { background: #9b0710; }
+.link { color: rgba(255,255,255,.65); font-weight: 500; }
+.link:hover { color: #fff; }
+.err { color: #ff6b73; } .ok { color: #46d369; }
+
+/* ---- Tab bar / sidebar: app's StreamingTabBar (pill behind the active icon, red glow dot, small labels) ---- */
+@media (max-width: 700px), (hover: none) and (pointer: coarse) and (max-width: 1100px) {
+  .sidebar { background: #0e0e0e; border-top: 1px solid rgba(255,255,255,.06); padding-top: 4px; }
+  .navlink { color: #8e8e93; font-size: 10.5px; font-weight: 500; gap: 1px; padding: 4px 0 4px; }
+  .navlink svg { order: -2; width: 58px; height: 34px; padding: 4px 16px; box-sizing: border-box; border-radius: 17px; border: .5px solid transparent; }
+  .navlink::before { display: none; }
+  .navlink::after { content: ''; order: -1; width: 4px; height: 4px; margin: 2px 0 1px; border-radius: 2px; background: transparent; }
+  .navlink.active { color: #fff; font-weight: 600; }
+  .navlink.active svg { background: rgba(229,9,20,.2); border-color: rgba(229,9,20,.45); color: #fff; transform: none; }
+  .navlink.active::before { display: none; }
+  .navlink.active::after { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .navlink.nolabel svg { margin-bottom: 0; }
 }

@@ -67,7 +67,7 @@ export default function Info() {
 
   return (
     <div className="page info">
-      <div className="info-bg" />
+      <div className="info-backdrop">{img ? <img src={imgUrl(img)} alt="" decoding="async" draggable={false} /> : null}</div>
       <div className="info-top">
         <button className="round press" onClick={() => nav(-1)} aria-label="Back"><IconBack /></button>
       </div>

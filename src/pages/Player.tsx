@@ -354,8 +354,8 @@ export default function Player() {
 
   const subs = stream?.subtitles ?? [];
   const objectFit = settings.resize === 'zoom' ? 'cover' : settings.resize;
-  const bar = (id: string, label: string, on: boolean, click: () => void, icon = id) =>
-    show(id) ? <button key={id} className={`pbtn press${on ? ' on' : ''}`} onClick={e => { e.stopPropagation(); click(); }} title={label} aria-label={label}>{ICON[icon]}</button> : null;
+  const bar = (id: string, label: string, on: boolean, click: () => void, icon = id, text?: string) =>
+    show(id) ? <button key={id} className={`pbtn press${on ? ' on' : ''}${text ? ' lbl' : ''}`} onClick={e => { e.stopPropagation(); click(); }} title={label} aria-label={label}>{ICON[icon]}{text && <span className="lt">{text}</span>}</button> : null;
   const open = (m: MenuId) => setMenu(menu === m ? null : m);
 
   if (locked) {
@@ -486,6 +486,12 @@ export default function Player() {
         </aside>
       )}
 
+      <div className="pl-center" onClick={e => e.stopPropagation()}>
+        {!live && <button className="seekbtn press" onClick={() => seekBy(-settings.seekInterval)} aria-label="Back"><IconBack10 /></button>}
+        <button className="playbtn press" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <IconPause /> : <IconPlay />}</button>
+        {!live && <button className="seekbtn press" onClick={() => seekBy(settings.seekInterval)} aria-label="Forward"><IconFwd10 /></button>}
+      </div>
+
       <div className="pl-bot" onClick={e => e.stopPropagation()}>
         {!live && (
           <div className="ctrl">
@@ -502,19 +508,16 @@ export default function Player() {
           </div>
         )}
         <div className="ctrl">
-          {!live && <button className="round press" onClick={() => seekBy(-settings.seekInterval)} aria-label="Back"><IconBack10 /></button>}
-          <button className="round big press" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <IconPause /> : <IconPlay />}</button>
-          {!live && <button className="round press" onClick={() => seekBy(settings.seekInterval)} aria-label="Forward"><IconFwd10 /></button>}
           {next && show('next') && <button className="pbtn press" onClick={() => goTo(qi + 1)} title="Next episode" aria-label="Next episode">{ICON.next}</button>}
           <button className="pbtn press" onClick={() => open('volume')} title="Volume" aria-label="Volume" onContextMenu={e => { e.preventDefault(); setMuted(m => !m); }}>{muted || vol === 0 || (introMuted && !live) ? ICON.mute : ICON.volume}</button>
           <div style={{flex: 1}} />
-          {show('audio') && bar('audio', 'Audio track', menu === 'audio', () => open('audio'))}
-          {show('subtitle') && bar('subtitle', 'Subtitles', cues.length > 0, () => open('subtitle'))}
-          {!live && show('speed') && bar('speed', 'Playback speed', speed !== 1, () => open('speed'))}
-          {show('quality') && levels.length > 1 && bar('quality', 'Quality', level !== -1, () => open('quality'))}
-          {show('server') && streams && streams.length > 1 && bar('server', 'Server', menu === 'server', () => open('server'))}
-          {show('resize') && bar('resize', 'Resize', settings.resize !== 'contain', () => open('resize'))}
-          {show('pip') && 'pictureInPictureEnabled' in document && bar('pip', 'Picture in picture', false, () => void pip())}
+          {show('audio') && bar('audio', 'Audio track', menu === 'audio', () => open('audio'), 'audio', 'Audio')}
+          {show('subtitle') && bar('subtitle', 'Subtitles', cues.length > 0, () => open('subtitle'), 'subtitle', 'Subtitle')}
+          {!live && show('speed') && bar('speed', 'Playback speed', speed !== 1, () => open('speed'), 'speed', 'Speed')}
+          {show('quality') && levels.length > 1 && bar('quality', 'Quality', level !== -1, () => open('quality'), 'quality', 'Quality')}
+          {show('server') && streams && streams.length > 1 && bar('server', 'Server', menu === 'server', () => open('server'), 'server', 'Server')}
+          {show('resize') && bar('resize', 'Resize', settings.resize !== 'contain', () => open('resize'), 'resize', 'Resize')}
+          {show('pip') && 'pictureInPictureEnabled' in document && bar('pip', 'Picture in picture', false, () => void pip(), 'pip', 'PiP')}
           <button className="round press" onClick={() => void toggleFull()} aria-label="Full screen"><IconFull /></button>
         </div>
       </div>
