@@ -1,6 +1,6 @@
-# Cinebox Web
+# CineHub Web
 
-Website version of Cinebox. Same Supabase project, same `cinehub_servers` table, same provider modules and
+Website version of CineHub. Same Supabase project, same `cinehub_servers` table, same provider modules and
 same Admin Panel as the app: a server added in the admin panel shows up here too.
 
 ## Deploy on Vercel
@@ -16,7 +16,7 @@ proxy otherwise. To move the proxy itself off Vercel, deploy `cloudflare-worker/
 and redeploy. Without that variable nothing changes: `/api/proxy` on Vercel is used.
 
 ## Telegram Mini App
-The site works as a Telegram Mini App. The bot's `/start` message has an **Open Cinebox** button that opens the app
+The site works as a Telegram Mini App. The bot's `/start` message has an **Open CineHub** button that opens the app
 inside Telegram (a `web_app` button: the website address is never shown to the user and is not in the message).
 1. Create a bot with @BotFather and copy its token.
 2. Vercel -> Settings -> Environment Variables: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (any long random text,

@@ -47,7 +47,7 @@ export default function Settings() {
           <Cell label="Preferences" onClick={go('preferences')}>{CHEVRON}</Cell>
         </Group>
         <Group title="Data management"><Cell label="Cache, backup and reset" onClick={go('data')}>{CHEVRON}</Cell></Group>
-        <Group title="About"><Cell label="About Cinebox" onClick={go('about')}>{CHEVRON}</Cell></Group>
+        <Group title="About"><Cell label="About CineHub" onClick={go('about')}>{CHEVRON}</Cell></Group>
       </Page>
     );
   }
@@ -155,14 +155,14 @@ const Data = ({back}: {back: () => void}) => {
     BACKUP_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v != null) data[k] = JSON.parse(v); });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify({app: 'cinebox-desktop', version: 1, data}, null, 2)], {type: 'application/json'}));
-    a.download = `cinebox-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `cinehub-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click(); URL.revokeObjectURL(a.href);
     setMsg('Backup file downloaded.');
   };
   const importBackup = async (f: File) => {
     try {
       const j = JSON.parse(await f.text());
-      if (j?.app !== 'cinebox-desktop' || typeof j.data !== 'object') throw new Error('This is not a Cinebox backup');
+      if (j?.app !== 'cinebox-desktop' || typeof j.data !== 'object') throw new Error('This is not a CineHub backup');
       BACKUP_KEYS.forEach(k => { if (k in j.data) localStorage.setItem(k, JSON.stringify(j.data[k])); });
       setMsg('Backup restored. Restarting…'); setTimeout(() => location.reload(), 700);
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Could not read that file'); }
@@ -186,7 +186,7 @@ const About = ({back}: {back: () => void}) => (
   <Page title="About" back={back}>
     <div style={{textAlign: 'center', padding: '10px 0 30px'}}>
       <img src="/logo.png" width={84} height={84} style={{borderRadius: 22, boxShadow: '0 12px 40px rgba(255,69,58,.35)'}} alt="" />
-      <h2 className="title-l" style={{marginTop: 16}}>Cinebox Web</h2>
+      <h2 className="title-l" style={{marginTop: 16}}>CineHub Web</h2>
       <p className="muted">Version 1.0.0</p>
     </div>
     <Group>

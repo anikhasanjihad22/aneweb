@@ -154,7 +154,7 @@ export default function Home() {
 
   if (loading && providers.length === 0) return <Message title="Loading servers…" />;
   if (!providers.length) {
-    return <Message title="No servers yet" text={error || 'Ask the admin to add a server in the Cinebox app.'} action={<button className="btn glass press" onClick={reload}>Try again</button>} />;
+    return <Message title="No servers yet" text={error || 'Ask the admin to add a server in the CineHub app.'} action={<button className="btn glass press" onClick={reload}>Try again</button>} />;
   }
 
   const first = catalog?.length ? rows[catalog[0].title] : undefined;
@@ -162,7 +162,7 @@ export default function Home() {
 
   return (
     <div className="page">
-      <div className="m-bar"><img src="/logo.png" alt="" width={30} height={30} /><span>Cinebox</span></div>
+      <div className="m-bar"><img src="/logo.png" alt="" width={30} height={30} /><span>CineHub</span></div>
       {slides.length ? (
         <HeroSlider key={active?.key} slides={slides} serverName={active?.name} onOpen={open} />
       ) : (

@@ -1,7 +1,7 @@
-// Vercel Edge Function: the Telegram bot for the Cinebox Mini App.
+// Vercel Edge Function: the Telegram bot for the CineHub Mini App.
 //
 //  - POST /api/telegram           Telegram calls this for every message (webhook). /start gets a welcome
-//                                 message with an "Open Cinebox" button.
+//                                 message with an "Open CineHub" button.
 //  - GET  /api/telegram?setup=KEY One-time setup: registers the webhook, the bot's menu button, commands and
 //                                 profile texts. KEY is TELEGRAM_WEBHOOK_SECRET.
 //
@@ -66,7 +66,7 @@ const appUrl = (req: Request) => {
 
 const welcome = (name: string) =>
   [
-    `🎬 <b>Welcome to Cinebox${name ? `, ${esc(name)}` : ''}!</b>`,
+    `🎬 <b>Welcome to CineHub${name ? `, ${esc(name)}` : ''}!</b>`,
     '',
     'Movies, series and live TV, all in one place.',
     '',
@@ -77,7 +77,7 @@ const welcome = (name: string) =>
     'Tap the button below to start watching 👇',
   ].join('\n');
 
-const button = (url: string) => ({inline_keyboard: [[{text: '🎬 Open Cinebox', web_app: {url}}]]});
+const button = (url: string) => ({inline_keyboard: [[{text: '🎬 Open CineHub', web_app: {url}}]]});
 
 export default async function handler(req: Request): Promise<Response> {
   const token = TOKEN();
@@ -122,9 +122,9 @@ export default async function handler(req: Request): Promise<Response> {
     }
     out.webhook = await call(token, 'setWebhook', {url: `${url}/api/telegram`, secret_token: await hook(secret), allowed_updates: ['message'], drop_pending_updates: true});
     out.menuButton = await call(token, 'setChatMenuButton', {menu_button: {type: 'web_app', text: 'Open', web_app: {url}}});
-    out.commands = await call(token, 'setMyCommands', {commands: [{command: 'start', description: 'Open Cinebox'}]});
+    out.commands = await call(token, 'setMyCommands', {commands: [{command: 'start', description: 'Open CineHub'}]});
     out.shortDescription = await call(token, 'setMyShortDescription', {short_description: 'Movies, series and live TV in one app.'});
-    out.description = await call(token, 'setMyDescription', {description: '🎬 Cinebox\n\nWatch movies, series and live TV right inside Telegram. Press START to begin.'});
+    out.description = await call(token, 'setMyDescription', {description: '🎬 CineHub\n\nWatch movies, series and live TV right inside Telegram. Press START to begin.'});
     const bad = ['webhook', 'menuButton', 'commands'].filter(k => !(out[k] as any)?.ok);
     return json({ok: bad.length === 0, failed: bad, webhookUrl: `${url}/api/telegram`, buttonOpens: url, next: bad.length ? 'Something failed, see details below.' : 'Done. Open the bot in Telegram and send /start.', ...out});
   }
@@ -143,7 +143,7 @@ export default async function handler(req: Request): Promise<Response> {
   if (text && (/^\/(start|app|open|help)(@\w+)?(\s|$)/i.test(text) || msg.chat.type === 'private')) {
     if (msg.chat.type !== 'private') {
       // Mini App buttons only work in a private chat with the bot.
-      await call(token, 'sendMessage', {chat_id: chatId, text: 'Please message me privately and press /start to open Cinebox.'});
+      await call(token, 'sendMessage', {chat_id: chatId, text: 'Please message me privately and press /start to open CineHub.'});
       return json({ok: true});
     }
     const url = appUrl(req);

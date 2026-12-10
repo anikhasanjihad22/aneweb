@@ -1,17 +1,24 @@
+@font-face { font-family: 'Sora'; font-weight: 600; font-display: swap; src: url('/fonts/Sora_600SemiBold.ttf') format('truetype'); }
+@font-face { font-family: 'Sora'; font-weight: 700; font-display: swap; src: url('/fonts/Sora_700Bold.ttf') format('truetype'); }
 :root {
-  --bg: #000;
-  --bg-2: #0b0b0d;
-  --surface: rgba(255, 255, 255, 0.06);
-  --surface-2: rgba(255, 255, 255, 0.1);
-  --line: rgba(255, 255, 255, 0.12);
-  --text: #f5f5f7;
-  --text-2: rgba(235, 235, 245, 0.62);
-  --accent: #ff453a;
-  --blue: #0a84ff;
+  /* CineHub native theme: cinema-red seed (#E50914) on the app's neutral dark surfaces */
+  --bg: #0b0b0b;
+  --bg-2: #141414;
+  --surface: #141414;
+  --surface-2: #1f1f1f;
+  --surface-3: #2b2b2b;
+  --line: #2a2a2a;
+  --text: #f5f5f5;
+  --text-2: #b3b3b3;
+  --accent: #e50914;
+  --accent-container: #77050a;
+  --on-accent-container: #fad3d5;
+  --blue: #ff5a62;
   --radius: 22px;
+  --brand: 'Sora', 'Inter', system-ui, sans-serif;
   --spring: cubic-bezier(0.32, 1.28, 0.45, 1);
   --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
-  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Segoe UI Variable Display', 'Segoe UI', Inter, 'Helvetica Neue', 'Noto Sans', system-ui, sans-serif;
+  --font: Inter, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', 'Helvetica Neue', 'Noto Sans', system-ui, sans-serif;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body, #root { height: 100%; margin: 0; }
@@ -32,14 +39,14 @@ a { color: inherit; text-decoration: none; }
 .shell { display: flex; height: 100%; }
 .sidebar {
   width: 92px; padding: 22px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px;
-  background: rgba(20, 20, 24, 0.72); backdrop-filter: blur(40px) saturate(1.6); -webkit-backdrop-filter: blur(40px) saturate(1.6);
+  background: rgba(20, 20, 20, 0.78); backdrop-filter: blur(40px) saturate(1.6); -webkit-backdrop-filter: blur(40px) saturate(1.6);
   border-right: 1px solid var(--line); z-index: 5;
 }
-.sidebar .brand { width: 46px; height: 46px; border-radius: 13px; margin-bottom: 18px; box-shadow: 0 6px 24px rgba(255,69,58,.35); }
+.sidebar .brand { width: 46px; height: 46px; border-radius: 13px; margin-bottom: 18px; box-shadow: 0 6px 24px rgba(229,9,20,.35); }
 .navlink { width: 66px; padding: 10px 0 8px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-2); font-size: 11px; font-weight: 600; letter-spacing: .1px; }
 .navlink svg { width: 24px; height: 24px; transition: transform .45s var(--spring); }
 .navlink:hover { background: var(--surface); color: var(--text); }
-.navlink.active { color: var(--accent); background: rgba(255,69,58,.12); }
+.navlink.active { color: var(--accent); background: rgba(229,9,20,.12); }
 .navlink.active svg { transform: scale(1.12); }
 .spacer { flex: 1; }
 .main { flex: 1; overflow-y: auto; overflow-x: hidden; position: relative; scroll-behavior: smooth; }
@@ -106,7 +113,7 @@ body { touch-action: manipulation; }
 .server { flex: 0 0 auto; width: 112px; display: flex; flex-direction: column; align-items: center; gap: 10px; scroll-snap-align: start; }
 .server .logo { width: 92px; height: 92px; border-radius: 26px; background: var(--surface-2); display: grid; place-items: center; font-size: 34px; font-weight: 800; border: 2px solid transparent; box-shadow: 0 10px 28px rgba(0,0,0,.5); transition: transform .5s var(--spring), border-color .2s, box-shadow .3s; overflow: hidden; }
 .server:hover .logo { transform: translateY(-4px) scale(1.06); }
-.server.on .logo { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(255,69,58,.22), 0 14px 34px rgba(255,69,58,.28); }
+.server.on .logo { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(229,9,20,.22), 0 14px 34px rgba(229,9,20,.28); }
 .server .name { font-size: 12.5px; font-weight: 600; color: var(--text-2); max-width: 112px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .server.on .name { color: var(--text); font-weight: 700; }
 
@@ -121,7 +128,7 @@ body { touch-action: manipulation; }
 
 /* ---------- info ---------- */
 .info { position: relative; min-height: 100%; }
-.info-bg { position: absolute; inset: 0 0 auto 0; height: 60vh; background: radial-gradient(900px 420px at 30% 0%, rgba(255,69,58,.22), transparent 70%), radial-gradient(700px 420px at 90% 10%, rgba(10,132,255,.16), transparent 70%); }
+.info-bg { position: absolute; inset: 0 0 auto 0; height: 60vh; background: radial-gradient(900px 420px at 30% 0%, rgba(229,9,20,.22), transparent 70%), radial-gradient(700px 420px at 90% 10%, rgba(229,9,20,.16), transparent 70%); }
 .info-wrap { position: relative; padding: 60px 40px 40px; display: flex; gap: 38px; align-items: flex-start; }
 .info-poster { width: 260px; flex: 0 0 auto; aspect-ratio: 2/3; border-radius: 22px; background: var(--surface); box-shadow: 0 30px 70px rgba(0,0,0,.7); overflow: hidden; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
@@ -163,14 +170,14 @@ body { touch-action: manipulation; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- login ---------- */
-.login { height: 100%; display: grid; place-items: center; position: relative; overflow: hidden; background: radial-gradient(1200px 700px at 20% -10%, rgba(255,69,58,.28), transparent 60%), radial-gradient(900px 600px at 100% 110%, rgba(10,132,255,.22), transparent 60%), #050507; }
+.login { height: 100%; display: grid; place-items: center; position: relative; overflow: hidden; background: radial-gradient(1200px 700px at 20% -10%, rgba(229,9,20,.28), transparent 60%), radial-gradient(900px 600px at 100% 110%, rgba(229,9,20,.22), transparent 60%), #0b0b0b; }
 .card { width: 410px; padding: 36px 34px 30px; border-radius: 30px; background: rgba(28,28,32,.72); backdrop-filter: blur(50px) saturate(1.6); border: 1px solid var(--line); box-shadow: 0 40px 100px rgba(0,0,0,.6); animation: cardIn .7s var(--spring) both; }
 @keyframes cardIn { from { opacity: 0; transform: translateY(30px) scale(.96); } to { opacity: 1; transform: none; } }
-.card .logo { width: 64px; height: 64px; border-radius: 18px; display: block; margin: 0 auto 18px; box-shadow: 0 10px 34px rgba(255,69,58,.4); }
+.card .logo { width: 64px; height: 64px; border-radius: 18px; display: block; margin: 0 auto 18px; box-shadow: 0 10px 34px rgba(229,9,20,.4); }
 .card h1 { text-align: center; font-size: 28px; letter-spacing: -.7px; margin: 0 0 6px; }
 .card .sub { text-align: center; color: var(--text-2); font-size: 14px; margin-bottom: 24px; }
 .field { width: 100%; height: 50px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid var(--line); padding: 0 16px; margin-bottom: 12px; outline: none; font-size: 15px; user-select: text; transition: border-color .2s, background .2s, box-shadow .2s; }
-.field:focus { border-color: var(--blue); background: rgba(255,255,255,.1); box-shadow: 0 0 0 4px rgba(10,132,255,.2); }
+.field:focus { border-color: var(--blue); background: rgba(255,255,255,.1); box-shadow: 0 0 0 4px rgba(229,9,20,.2); }
 .card .btn { width: 100%; justify-content: center; height: 50px; margin-top: 6px; font-size: 16px; }
 .link { color: var(--blue); font-size: 14px; font-weight: 600; }
 .err { color: #ff6961; font-size: 13.5px; margin: 4px 2px 10px; }
@@ -242,7 +249,7 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 .player video { transition: transform .4s var(--ease); }
 
 /* =====================================================================
-   Phone layout - mirrors the Cinebox phone app (bottom tab bar, compact
+   Phone layout - mirrors the CineHub phone app (bottom tab bar, compact
    spacing, bottom-sheet menus). Anything under 700px wide gets it.
    ===================================================================== */
 html, body, #root { height: 100%; }
@@ -379,8 +386,8 @@ body { overscroll-behavior: none; }
    ===================================================================== */
 .m-bar { display: none; }
 @media (max-width: 700px), (hover: none) and (pointer: coarse) and (max-width: 1100px) {
-  :root { --card: #141418; --radius-card: 22px; }
-  body { background: #08080a; }
+  :root { --card: #141414; --radius-card: 22px; }
+  body { background: #0b0b0b; }
 
   /* top app bar on Home */
   .m-bar { display: flex; align-items: center; gap: 10px; padding: calc(12px + var(--safe-t)) var(--pad) 8px; font-size: 20px; font-weight: 800; letter-spacing: -.4px; }
@@ -388,8 +395,8 @@ body { overscroll-behavior: none; }
   .main { padding-top: 0; }
 
   /* slim OTT-style bottom bar: flat, dark, small icons, thin red marker on the active tab */
-  .shell { background: #08080a; }
-  .sidebar { margin: 0; width: 100%; padding: 0 0 var(--safe-b); border: 0; border-top: 1px solid rgba(255,255,255,.08); border-radius: 0; background: rgba(10,10,12,.97); box-shadow: none; }
+  .shell { background: #0b0b0b; }
+  .sidebar { margin: 0; width: 100%; padding: 0 0 var(--safe-b); border: 0; border-top: 1px solid rgba(255,255,255,.08); border-radius: 0; background: rgba(11,11,11,.97); box-shadow: none; }
   .navlink { position: relative; flex: 1; border-radius: 0; padding: 8px 0 6px; font-size: 10px; font-weight: 500; letter-spacing: .1px; gap: 3px; color: #8e8e93; background: none; }
   .navlink svg { width: 21px; height: 21px; }
   .navlink.active { background: none; color: #fff; }
@@ -427,7 +434,7 @@ body { overscroll-behavior: none; }
   .grid .poster .cap { -webkit-line-clamp: 2; }
 
   /* search / pages */
-  .topbar { background: #08080a; padding: calc(10px + var(--safe-t)) var(--pad) 10px; }
+  .topbar { background: #0b0b0b; padding: calc(10px + var(--safe-t)) var(--pad) 10px; }
   .search { border-radius: 99px; height: 42px; padding: 0 18px; }
   .page-head .title-xl, .page-head.row-flex .title-xl { font-size: 28px; }
   .group { background: var(--card); }
@@ -446,4 +453,102 @@ body { overscroll-behavior: none; }
   /* live tv */
   .chan { background: var(--card); border-radius: 16px; padding: 10px; }
   .chan-live { top: 14px; left: 14px; }
+}
+
+/* =====================================================================
+   CineHub native look (ported from the Android app's M3 theme:
+   Sora headlines, pill buttons, 24px cards, 0.965 press scale, red seek bar).
+   CSS only - no behaviour is changed here.
+   ===================================================================== */
+body { font-family: var(--font); letter-spacing: -.15px; }
+.title-xl, .title-l, .card h1, .m-bar, .info .title-xl { font-family: var(--brand); }
+.title-xl { font-weight: 700; letter-spacing: -.8px; }
+.title-l { font-weight: 600; letter-spacing: -.5px; }
+.group-title, .menu-title { font-family: var(--brand); font-weight: 600; }
+
+/* press feedback like the app */
+.press:active { transform: scale(.965); }
+
+/* buttons: full pill, morph to a rounder-rect on press */
+.btn { border-radius: 9999px; font-family: var(--brand); font-weight: 600; letter-spacing: -.2px; transition: transform .3s var(--spring), background .2s, border-radius .2s; }
+.btn:active { border-radius: 18px; }
+.btn.primary { background: #fff; color: #0b0b0b; }
+.btn.accent { background: var(--accent); color: #fff; }
+.btn.accent:hover { background: #f6121d; }
+.btn.glass { background: var(--surface-3); backdrop-filter: none; }
+.btn.glass:hover { background: #363636; }
+.round, .pbtn { background: rgba(0,0,0,.45); }
+.round:active, .pbtn:active { border-radius: 14px; }
+.chip { background: var(--surface-3); border-radius: 10px; }
+.tabs { background: var(--surface-2); border-radius: 9999px; }
+.tab { border-radius: 9999px; }
+.tab.on { background: var(--accent); color: #fff; box-shadow: none; }
+
+/* surfaces layer up on black: bg -> grouped -> raised -> fill */
+.group, .chan, .ep, .dl { background: var(--surface); }
+.group { border-radius: 24px; }
+.cell { border-bottom-color: var(--line); }
+.card { border-radius: 28px; background: rgba(20,20,20,.9); }
+.field, .input, .pick, .search { background: var(--surface-2); border-color: var(--line); }
+.field { border-radius: 14px; }
+.search { border-radius: 9999px; }
+.field:focus, .input:focus, .search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(229,9,20,.25); }
+.toggle.on { background: var(--accent); }
+.range, .vol { accent-color: var(--accent); }
+
+/* posters: small OTT radius, like MediaPosterCard */
+.poster .img { border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+.poster:hover .img { box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 16px 36px rgba(0,0,0,.65); }
+.poster .cap { font-weight: 500; }
+.info-poster { border-radius: 14px; }
+
+/* hero */
+.hero::after { background: linear-gradient(0deg, var(--bg) 2%, rgba(11,11,11,.55) 38%, rgba(0,0,0,.08) 100%), linear-gradient(90deg, rgba(0,0,0,.7), transparent 60%); }
+.hero-dots i.on { background: var(--accent); }
+
+/* nav: red active marker */
+.navlink.active { color: #fff; background: rgba(229,9,20,.16); }
+.navlink.active svg { color: var(--accent); }
+.sidebar .brand { box-shadow: none; border-radius: 0; object-fit: contain; width: 52px; height: 52px; }
+.card .logo { box-shadow: none; border-radius: 0; object-fit: contain; width: 84px; height: 84px; }
+.m-bar img { border-radius: 0; }
+
+/* ---- player: floating pill control bar, red seek bar ---- */
+.pl-top { background: linear-gradient(rgba(0,0,0,.72), transparent); }
+.pl-bot { background: none; padding: 60px 24px 22px; }
+.pl-bot > * { background: rgba(0,0,0,.5); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.pl-bot > .ctrl { padding: 8px 18px; }
+.pl-bot > :first-child { border-radius: 28px 28px 0 0; padding-top: 14px; }
+.pl-bot > :last-child { border-radius: 0 0 28px 28px; padding-bottom: 12px; }
+.pl-bot > :only-child { border-radius: 28px; }
+.pl-bot { gap: 0; }
+.bar { background: rgba(255,255,255,.25); height: 4px; }
+.bar:hover { height: 8px; }
+.bar .buf { background: rgba(255,255,255,.35); }
+.bar .fill { background: var(--accent); }
+.bar .fill::after { content: ''; position: absolute; right: -6px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(229,9,20,.28); }
+.round.big { background: var(--accent); }
+.round.big:hover { background: #f6121d; }
+.pbtn, .round { color: rgba(255,255,255,.9); }
+.pbtn.on { background: var(--accent); color: #fff; }
+.select { background: rgba(255,255,255,.14); border-radius: 10px; }
+.menu { background: rgba(20,20,20,.94); border-radius: 24px; border-color: var(--line); }
+.opt { border-radius: 14px; }
+.opt.on { background: var(--accent-container); color: var(--on-accent-container); }
+.upnext, .ep-panel { background: rgba(20,20,20,.94); }
+.upnext { border-radius: 20px; }
+.toast { background: rgba(31,31,31,.95); }
+.spin { border-top-color: var(--accent); }
+.live-badge, .chan-live i { color: var(--accent); }
+
+@media (max-width: 700px), (hover: none) and (pointer: coarse) and (max-width: 1100px) {
+  .pl-bot { padding: 40px 12px calc(10px + var(--safe-b)); }
+  .pl-bot > .ctrl { padding: 8px 12px; }
+  .menu { border-radius: 24px 24px 0 0; background: rgba(20,20,20,.98); }
+  .poster .img { border-radius: 8px; }
+  .server.on { background: var(--accent); border-color: var(--accent); }
+  .server { background: var(--surface-2); }
+  .hero { border-radius: 24px; }
+  .tab.on { background: var(--accent); }
+  .navlink.active { background: none; }
 }

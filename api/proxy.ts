@@ -1,4 +1,4 @@
-// Vercel Edge Function: server-side HTTP proxy for the Cinebox website.
+// Vercel Edge Function: server-side HTTP proxy for the CineHub website.
 // It is what lets provider code (which was written for the app's native HTTP client) work in a browser:
 // no CORS, custom User-Agent / Referer / Origin / Cookie, redirects, Range requests and streamed video.
 export const config = {runtime: 'edge'};
