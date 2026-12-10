@@ -98,7 +98,7 @@ export default function Info() {
             {info.type && <span className="chip" style={{textTransform: 'capitalize'}}>{info.type}</span>}
             {info.tags?.slice(0, 6).map(t => <span key={t} className="chip">{t}</span>)}
           </div>
-          <p className="muted" style={{lineHeight: 1.55, maxWidth: 720, fontSize: 15.5, userSelect: 'text'}}>{info.synopsis}</p>
+          <p className="muted" style={{lineHeight: 1.55, maxWidth: 720, fontSize: 15.5, userSelect: 'none'}}>{info.synopsis}</p>
           <div className="actions">
             <button className="btn primary press" disabled={!items.length} onClick={() => { const it = items[resumeIdx >= 0 ? resumeIdx : 0]; if (it) play(it); }}><IconPlay /> {resumeIdx >= 0 ? (isSeries ? `Resume · ${items[resumeIdx].title}` : 'Resume') : isSeries ? 'Play first episode' : 'Play'}</button>
             <button className="btn glass press" onClick={() => setSaved(toggleLibrary({title: info.title, link, image: img, providerKey}))}>

@@ -438,6 +438,7 @@ export default function Player() {
       }}>
       <video
         ref={video}
+        controlsList="nodownload" onContextMenu={e => e.preventDefault()}
         style={{objectFit, transform: settings.resize === 'zoom' ? 'scale(1.18)' : undefined, background: 'transparent', filter: bright !== 1 ? `brightness(${bright})` : undefined}}
         onClick={e => { e.stopPropagation(); setMenu(null); toggle(); }}
         onPlay={() => setPlaying(true)}

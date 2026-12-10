@@ -4,9 +4,11 @@ import App from './App';
 import './styles.css';
 import {applySettings} from './lib/settings';
 import {watchPhone} from './lib/device';
+import {protect} from './lib/protect';
 
 applySettings();
 watchPhone();
+protect();
 
 // Telegram Mini App: fill the screen, black bars, and stop the swipe-down-to-close gesture while scrolling.
 const initTelegram = () => {
