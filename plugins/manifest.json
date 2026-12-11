@@ -45,6 +45,14 @@
     "hasSettings": true
   },
   {
+    "display_name": "MovieLinkBD",
+    "value": "movielinkdb",
+    "version": "1.02",
+    "icon": "__ICON__",
+    "type": "india",
+    "disabled": false
+  },
+  {
     "display_name": "Rash Demo (example)",
     "value": "example",
     "version": "1.0",

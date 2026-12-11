@@ -179,6 +179,13 @@ export default function Player() {
         if (dead) return;
         const ok = list.filter(s => s?.link);
         if (!ok.length) throw new Error('No playable source was found for this title');
+        // MovieBox Web: try HLS first. Its DASH streams can not play in this
+        // player (no dash.js) and its mp4 links can not carry the per-stream
+        // token header from a <video> tag, while HLS can send it via xhrSetup.
+        if (provider?.value === 'movieBoxWeb') {
+          const rank = (s: Stream) => /m3u8/i.test(s.type) || /\.m3u8(\?|$)/i.test(s.link) ? 0 : s.type === 'mp4' || /\.mp4(\?|$)/i.test(s.link) ? 1 : 2;
+          ok.sort((a, b) => rank(a) - rank(b));
+        }
         setStreams(ok);
       }).catch(e => { if (!dead) { setError(e instanceof Error ? e.message : 'Could not get a stream'); setBusy(false); } });
     }
@@ -222,8 +229,18 @@ export default function Player() {
     const resume = () => { if (saved && saved.d - saved.t > 20 && saved.t > 5) el.currentTime = saved.t; el.playbackRate = speed; };
     const isHls = /m3u8/i.test(stream.type) || /\.m3u8(\?|$)/i.test(stream.link);
     if (isHls && Hls.isSupported()) {
+      // Direct HLS: hls.js fetches the manifest and segments with XHR, so it
+      // can send the stream's custom headers (e.g. MovieBox's per-stream
+      // X-MB-Token) with every request. Forbidden headers (Referer / Origin /
+      // User-Agent / Cookie) are silently dropped by setRequestHeader, so
+      // passing them all through is safe: only the custom ones go out.
+      const xhrSetup = (xhr: XMLHttpRequest) => {
+        for (const [k, v] of Object.entries(stream.headers ?? {})) {
+          try { xhr.setRequestHeader(k, String(v)); } catch { /* forbidden header: browser drops it */ }
+        }
+      };
       const startHls = (direct: boolean) => {
-        const h = new Hls({...(direct ? {} : {loader: makeNativeLoader(stream.headers as Record<string, string> | undefined) as never}), lowLatencyMode: live, maxBufferLength: 40});
+        const h = new Hls({...(direct ? {xhrSetup} : {loader: makeNativeLoader(stream.headers as Record<string, string> | undefined) as never}), lowLatencyMode: live, maxBufferLength: 40});
         hls.current = h;
         h.loadSource(stream.link);
         h.attachMedia(el);

@@ -126,7 +126,12 @@ const makeAdapter = (fetchFn: ReturnType<typeof makeFetch>): AxiosAdapter => asy
     request: {responseURL: res.url, res: {responseUrl: res.url}},
   } as any;
   if (config.validateStatus && !config.validateStatus(res.status)) {
-    const err: any = new Error(`Request failed with status code ${res.status}`);
+    // Surface a short, tag-stripped slice of the error body: the status alone
+    // hides why a request failed (e.g. archive.org's 400 message, or the
+    // proxy's {"error": ...}). It is shown in the UI on failure, so keep it short.
+    const bodyText = typeof data === 'string' ? data : (data ? JSON.stringify(data) : '');
+    const snippet = bodyText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+    const err: any = new Error(`Request failed with status code ${res.status}${snippet ? `: ${snippet}` : ''}`);
     err.response = result;
     err.config = config;
     err.isAxiosError = true;
