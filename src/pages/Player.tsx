@@ -8,6 +8,8 @@ import {appFetch, proxyUrl} from '../lib/http';
 import {load, save} from '../lib/storage';
 import {getSettings, updateSettings, useSettings} from '../lib/settings';
 import {videoProxyAllowed} from '../lib/videoProxy';
+import {getPlatformHost} from '../platform/host';
+import {prepareMediaSource, releaseMediaSource} from '../platform/mediaDelivery';
 import {dropReaction, leaveRoom, sendChat, sendReaction, usePartyState, type PartyParams, type PartyReaction} from '../lib/party';
 import {usePartySync} from '../lib/partySync';
 import {makeNativeLoader} from '../player/hlsLoader';
@@ -225,9 +227,25 @@ export default function Player() {
     if (!el || !stream || !proxyReady) return;
     setBusy(true); setError(''); setLevels([]); setLevel(-1); setAudioTracks([]); setAudioIdx(0);
     hls.current?.destroy(); hls.current = null;
+    let cancelled = false;
+    let preparedId: string | undefined;
+    const attach = async () => {
     const saved = settings.rememberPosition && !live ? load<Record<string, {t: number; d: number}>>('progress', {})[progressId] : undefined;
     const resume = () => { if (saved && saved.d - saved.t > 20 && saved.t > 5) el.currentTime = saved.t; el.playbackRate = speed; };
     const isHls = /m3u8/i.test(stream.type) || /\.m3u8(\?|$)/i.test(stream.link);
+    // Extension media: when the CineHub extension is installed and the
+    // stream carries custom headers, the extension rewrites the playlist
+    // and applies the headers (incl. Referer) itself, so header-gated
+    // streams play. Any failure here falls back to the old direct/proxy
+    // path below; live streams are never prepared (no ENDLIST).
+    const hasHeaders = !!stream.headers && Object.keys(stream.headers).length > 0;
+    let playLink = stream.link;
+    let prepared = false;
+    if (hasHeaders && !live && getPlatformHost()) {
+      const result = await prepareMediaSource({source: stream.link, headers: stream.headers, format: isHls ? 'hls' : 'mp4'});
+      if (cancelled) { if (result) void releaseMediaSource(result.id); return; }
+      if (result) { playLink = result.source; preparedId = result.id; prepared = true; }
+    }
     if (isHls && Hls.isSupported()) {
       // Direct HLS: hls.js fetches the manifest and segments with XHR, so it
       // can send the stream's custom headers (e.g. MovieBox's per-stream
@@ -240,9 +258,9 @@ export default function Player() {
         }
       };
       const startHls = (direct: boolean) => {
-        const h = new Hls({...(direct ? {xhrSetup} : {loader: makeNativeLoader(stream.headers as Record<string, string> | undefined) as never}), lowLatencyMode: live, maxBufferLength: 40});
+        const h = new Hls({...(prepared ? {} : direct ? {xhrSetup} : {loader: makeNativeLoader(stream.headers as Record<string, string> | undefined) as never}), lowLatencyMode: live, maxBufferLength: 40});
         hls.current = h;
-        h.loadSource(stream.link);
+        h.loadSource(playLink);
         h.attachMedia(el);
         h.on(Hls.Events.MANIFEST_PARSED, (_e, d) => {
           setLevels(d.levels.map(l => l.height || 0)); resume(); el.play().catch(() => {});
@@ -250,7 +268,7 @@ export default function Player() {
         h.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => setAudioTracks(h.audioTracks.map((t, i) => t.name || t.lang || `Track ${i + 1}`)));
         h.on(Hls.Events.ERROR, (_e, d) => {
           if (!d.fatal) return;
-          if (direct && d.type === Hls.ErrorTypes.NETWORK_ERROR) {
+          if (direct && !prepared && d.type === Hls.ErrorTypes.NETWORK_ERROR) {
             // Direct did not work for this host (CORS / hotlink block).
             h.destroy(); if (hls.current === h) hls.current = null;
             if (proxyOkRef.current) { proxyHosts.add(hostOf(stream.link)); startHls(false); } else skipOrFail();
@@ -261,19 +279,21 @@ export default function Player() {
         });
       };
       const direct = goDirect(stream.link, proxyOkRef.current);
-      if (direct || proxyOkRef.current) startHls(direct); else { skipOrFail(); return; }
+      if (prepared || direct || proxyOkRef.current) startHls(direct); else { skipOrFail(); return; }
       setBoostOk(true);
     } else {
       // Plain files: straight from the video server when possible, otherwise through the proxy (headers + Range).
-      const direct = !st?.local && goDirect(stream.link, proxyOkRef.current);
+      const direct = prepared || (!st?.local && goDirect(stream.link, proxyOkRef.current));
       if (!st?.local && !direct && !proxyOkRef.current) { skipOrFail(); return; }
       directRef.current = direct;
-      el.src = st?.local || direct ? stream.link : proxyUrl(stream.link, stream.headers as Record<string, string> | undefined, true);
+      el.src = st?.local || direct ? playLink : proxyUrl(stream.link, stream.headers as Record<string, string> | undefined, true);
       el.addEventListener('loadedmetadata', resume, {once: true});
       el.play().catch(() => {});
       setBoostOk(false);
     }
-    return () => { hls.current?.destroy(); hls.current = null; };
+    };
+    void attach();
+    return () => { cancelled = true; hls.current?.destroy(); hls.current = null; if (preparedId) void releaseMediaSource(preparedId); };
   }, [stream, proxyReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- subtitles ----

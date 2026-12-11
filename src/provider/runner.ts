@@ -1,4 +1,6 @@
 import {hostFetch} from '../lib/http';
+import {getJarCookieMap} from '../platform/cookieJar';
+import {makeOpenWebView} from '../platform/waf';
 
 const commonHeaders = {
   'User-Agent':
@@ -55,6 +57,14 @@ export const invokeProvider = <T>(
           let result: unknown;
           switch (m.op) {
             case 'fetch': result = await hostFetch(m.args); break;
+            case 'openWebView': {
+              // Returns undefined when the extension is not connected; the
+              // worker turns that into the old "not available" rejection.
+              const openWebView = makeOpenWebView(m.args?.scope ?? scope);
+              result = await openWebView(m.args?.url);
+              break;
+            }
+            case 'getCookies': result = m.args?.scope ? getJarCookieMap(m.args.scope, m.args.url) : {}; break;
             case 'getBaseUrl': result = ''; break;
             case 'kvGet': result = store.get(m.args.key); break;
             case 'kvSet': store.set(m.args.key, m.args.value); break;
@@ -69,5 +79,5 @@ export const invokeProvider = <T>(
         }
       }
     };
-    worker.postMessage({type: 'invoke', code, exportName, args, commonHeaders});
+    worker.postMessage({type: 'invoke', code, exportName, args, commonHeaders, scope});
   });

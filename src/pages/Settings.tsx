@@ -8,6 +8,8 @@ import {fetchLiveSources, LIVE_KEY} from './LiveTv';
 import {Cell, Group, Page, Pick, Range, Toggle} from '../components/Controls';
 import {PLAYER_CONTROLS} from './Player';
 import {fetchManifest} from '../provider/manager';
+import {isBrowserExtensionInstalled} from '../platform/host';
+import {getVerificationConsent, setVerificationConsent, type VerificationConsent} from '../platform/verificationConsent';
 
 const ACCENTS = ['#e50914', '#ff453a', '#ff9f0a', '#ffd60a', '#30d158', '#0a84ff', '#bf5af2', '#ff375f'];
 const CHEVRON = <span className="muted" style={{fontSize: 20}}>›</span>;
@@ -133,6 +135,24 @@ const Subtitles = ({back}: {back: () => void}) => {
   );
 };
 
+const ExtensionSettings = () => {
+  const [installed, setInstalled] = useState(isBrowserExtensionInstalled());
+  const [consent, setConsent] = useState<VerificationConsent>(getVerificationConsent());
+  useEffect(() => {
+    const onChange = () => setInstalled(isBrowserExtensionInstalled());
+    window.addEventListener('cinehub-platform-host-change', onChange);
+    const timer = setTimeout(() => setInstalled(isBrowserExtensionInstalled()), 2500);
+    return () => { window.removeEventListener('cinehub-platform-host-change', onChange); clearTimeout(timer); };
+  }, []);
+  return (
+    <Group title="Browser extension">
+      <Cell label="Extension status" hint={installed ? 'Installed — providers run from this browser' : 'Not installed — providers run through the site proxy'} />
+      <Cell label="Install instructions" hint="Load the extension unpacked from the repo" onClick={() => window.open('https://github.com/anikhasanjihad22/aneweb/tree/main/browser-extension', '_blank', 'noopener')} />
+      <Cell label="Provider verification" hint="Ask before opening a security-check window"><Pick value={consent} onChange={v => { const c = v as VerificationConsent; setConsent(c); setVerificationConsent(c); }} options={[['ask', 'Ask each time'], ['allow', 'Always allow'], ['block', 'Never']]} /></Cell>
+    </Group>
+  );
+};
+
 const Preferences = ({back}: {back: () => void}) => {
   const s = useSettings();
   return (
@@ -141,6 +161,7 @@ const Preferences = ({back}: {back: () => void}) => {
         <Cell label="Continue watching" hint="Show your unfinished titles on Home"><Toggle value={s.showContinue} onChange={v => updateSettings({showContinue: v})} /></Cell>
         <Cell label="Sidebar labels"><Toggle value={s.sidebarLabels} onChange={v => updateSettings({sidebarLabels: v})} /></Cell>
       </Group>
+      <ExtensionSettings />
     </Page>
   );
 };

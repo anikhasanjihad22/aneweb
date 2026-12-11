@@ -27,6 +27,7 @@ self.addEventListener('message', async (e: MessageEvent) => {
     const result = await executeProvider(m.code, m.exportName, m.args ?? {}, {
       rpc,
       commonHeaders: m.commonHeaders,
+      scope: m.scope,
       log: (level, message) => self.postMessage({type: 'log', level, message}),
     });
     self.postMessage({type: 'result', result: JSON.parse(JSON.stringify(result ?? null))});

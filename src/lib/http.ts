@@ -1,4 +1,6 @@
 import type {SerializedResponse} from '../provider/execute';
+import {waitForPlatformHost} from '../platform/host';
+import {matchingJarCookies, storeSetCookies} from '../platform/cookieJar';
 
 const b64url = (s: string) => {
   const bytes = new TextEncoder().encode(s);
@@ -59,11 +61,58 @@ export const appFetch = async (input: string, init?: RequestInit): Promise<Respo
   return out;
 };
 
+const toBase64 = (bytes: Uint8Array) => {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+const fromBase64 = (b64: string) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+
 export const hostFetch = async (args: {
   url: string;
   init: {method?: string; headers: Array<[string, string]>; body: {kind: string; value?: string}; redirect: 'follow' | 'manual'};
+  scope?: string;
 }): Promise<SerializedResponse> => {
   const {url, init} = args;
+  // Extension path: when the CineHub browser extension is installed and the
+  // call carries a provider scope, provider traffic runs from the user's own
+  // browser/IP with the per-scope cookie jar — this is what lets WAF-gated
+  // providers work. A host request that fails is thrown, not silently
+  // retried through the proxy, so a broken extension cannot mask itself
+  // as a proxy failure.
+  if (args.scope) {
+    const host = await waitForPlatformHost();
+    if (host) {
+      const scope = args.scope;
+      const cookies = matchingJarCookies(scope, url);
+      const body =
+        init.body.kind === 'text'
+          ? Array.from(new TextEncoder().encode(init.body.value ?? ''))
+          : init.body.kind === 'base64'
+            ? Array.from(fromBase64(init.body.value ?? ''))
+            : undefined;
+      const response = await host.request({
+        url,
+        method: init.method ?? 'GET',
+        headers: init.headers,
+        body,
+        redirect: init.redirect ?? 'follow',
+        credentials: 'omit',
+        cookies: cookies.length ? cookies : undefined,
+        scope,
+      });
+      for (const update of response.cookieUpdates ?? []) {
+        storeSetCookies(scope, update.url, update.headers);
+      }
+      return {
+        status: response.status,
+        statusText: response.statusText,
+        url: response.url,
+        headers: response.headers,
+        bodyBase64: toBase64(new Uint8Array(response.body)),
+      };
+    }
+  }
   const headers = new Headers();
   for (const [k, v] of init.headers) {
     try { headers.set(k, v); } catch { /* skip invalid header */ }

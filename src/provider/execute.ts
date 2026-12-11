@@ -59,10 +59,11 @@ const serializeBody = async (body: unknown) => {
   }
 };
 
-const makeFetch = (rpc: Rpc) => async (input: any, init: any = {}) => {
+const makeFetch = (rpc: Rpc, scope?: string) => async (input: any, init: any = {}) => {
   const url = typeof input === 'string' ? input : String(input?.url ?? input);
   const r = await rpc<SerializedResponse>('fetch', {
     url,
+    scope,
     init: {
       method: init?.method ?? input?.method,
       headers: [...headerEntries(input?.headers), ...headerEntries(init?.headers)],
@@ -174,15 +175,16 @@ export interface ExecuteOptions {
   rpc: Rpc;
   commonHeaders?: Record<string, string>;
   log?: (level: string, message: string) => void;
+  scope?: string;
 }
 
 export const executeProvider = async (
   moduleCode: string,
   exportName: string | undefined,
   args: Record<string, unknown>,
-  {rpc, commonHeaders = {}, log}: ExecuteOptions,
+  {rpc, commonHeaders = {}, log, scope}: ExecuteOptions,
 ) => {
-  const fetchFn = makeFetch(rpc);
+  const fetchFn = makeFetch(rpc, scope);
   const instance = axios.create();
   instance.defaults.adapter = makeAdapter(fetchFn);
   const providerContext = Object.freeze({
@@ -191,8 +193,15 @@ export const executeProvider = async (
     Crypto: makeCrypto(rpc),
     commonHeaders,
     getBaseUrl: (providerValue: string) => rpc<string>('getBaseUrl', {providerValue}),
-    openWebView: () => Promise.reject(new Error('Web verification is not available on desktop yet')),
-    getCookies: async () => ({}),
+    // Verification goes through the runner to the CineHub browser extension.
+    // Without the extension the runner returns nothing and this keeps the
+    // old behaviour: a clear rejection instead of a silent failure.
+    openWebView: async (url: string) => {
+      const value = await rpc<unknown>('openWebView', {url, scope});
+      if (value == null) throw new Error('Web verification is not available on desktop yet');
+      return value;
+    },
+    getCookies: async (url: string) => rpc<Record<string, string>>('getCookies', {url, scope}),
     kvStore: {
       get: (key: string) => rpc('kvGet', {key}),
       set: (key: string, value: unknown) => rpc('kvSet', {key, value}),
